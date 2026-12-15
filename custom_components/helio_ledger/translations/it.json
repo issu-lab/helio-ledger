@@ -1,0 +1,171 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HelioLedger",
+        "data": {
+          "name": "Nome impianto",
+          "consumption_power": "Potenze consumi (W/kW)",
+          "production_power": "Potenze fotovoltaico",
+          "consumption_energy": "Contatori cumulativi consumi",
+          "production_energy": "Contatori cumulativi FV",
+          "grid_power": "Potenza di rete",
+          "grid_export_positive": "Immissione positiva",
+          "grid_import_energy": "Contatore prelievo",
+          "grid_export_energy": "Contatore immissione",
+          "notification_target": "Notifica standard",
+          "email_targets": "Destinatari email SMTP",
+          "report_hour": "Ora locale di invio (0–23)",
+          "send_test": "Invia ora una prova a tutti i canali selezionati"
+        },
+        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione."
+      },
+      "reconfigure": {
+        "title": "HelioLedger",
+        "data": {
+          "name": "Nome impianto",
+          "consumption_power": "Potenze consumi (W/kW)",
+          "production_power": "Potenze fotovoltaico",
+          "consumption_energy": "Contatori cumulativi consumi",
+          "production_energy": "Contatori cumulativi FV",
+          "grid_power": "Potenza di rete",
+          "grid_export_positive": "Immissione positiva",
+          "grid_import_energy": "Contatore prelievo",
+          "grid_export_energy": "Contatore immissione",
+          "notification_target": "Notifica standard",
+          "email_targets": "Destinatari email SMTP",
+          "report_hour": "Ora locale di invio (0–23)",
+          "send_test": "Invia ora una prova a tutti i canali selezionati"
+        },
+        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione."
+      }
+    },
+    "error": {
+      "name": "Verifica il nome.",
+      "duplicate": "Nome già in uso.",
+      "sources": "Verifica sorgenti, unità e duplicati.",
+      "grid": "Seleziona potenza e i due contatori di rete insieme.",
+      "targets": "Verifica i destinatari.",
+      "test": "Prova fallita su almeno un canale."
+    },
+    "abort": {
+      "reconfigure_successful": "Configurazione aggiornata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Importa storico",
+        "data": {
+          "file": "HelioLedger CSV v1",
+          "closed_only": "Solo mesi chiusi"
+        }
+      },
+      "confirm": {
+        "title": "Conferma importazione",
+        "description": "Impianto {name}. Mesi da importare senza notifiche — {months}",
+        "data": {
+          "confirm": "Conferma"
+        }
+      }
+    },
+    "error": {
+      "invalid": "CSV non valido o periodi sovrapposti. Prova con soli mesi chiusi."
+    },
+    "abort": {
+      "cancelled": "Annullato",
+      "unchanged": "Nessun nuovo mese",
+      "changed": "Dati cambiati, ripeti il controllo."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "consumption_power": {
+        "name": "Consumo · potenza"
+      },
+      "consumption_this_month": {
+        "name": "Consumo · mese corrente"
+      },
+      "consumption_last_month": {
+        "name": "Consumo · mese precedente"
+      },
+      "consumption_this_year": {
+        "name": "Consumo · anno corrente"
+      },
+      "production_power": {
+        "name": "Produzione FV · potenza"
+      },
+      "production_this_month": {
+        "name": "Produzione FV · mese corrente"
+      },
+      "production_last_month": {
+        "name": "Produzione FV · mese precedente"
+      },
+      "production_this_year": {
+        "name": "Produzione FV · anno corrente"
+      },
+      "self_consumption_power": {
+        "name": "Autoconsumo · potenza"
+      },
+      "self_consumption_this_month": {
+        "name": "Autoconsumo · mese corrente"
+      },
+      "self_consumption_last_month": {
+        "name": "Autoconsumo · mese precedente"
+      },
+      "self_consumption_this_year": {
+        "name": "Autoconsumo · anno corrente"
+      },
+      "grid_import_power": {
+        "name": "Prelievo · potenza"
+      },
+      "grid_import_this_month": {
+        "name": "Prelievo · mese corrente"
+      },
+      "grid_import_last_month": {
+        "name": "Prelievo · mese precedente"
+      },
+      "grid_import_this_year": {
+        "name": "Prelievo · anno corrente"
+      },
+      "grid_export_power": {
+        "name": "Immissione · potenza"
+      },
+      "grid_export_this_month": {
+        "name": "Immissione · mese corrente"
+      },
+      "grid_export_last_month": {
+        "name": "Immissione · mese precedente"
+      },
+      "grid_export_this_year": {
+        "name": "Immissione · anno corrente"
+      },
+      "grid_power": {
+        "name": "Bilancio rete · potenza"
+      },
+      "consumption_gap_kwh": {
+        "name": "Scarto consumi · mese corrente"
+      },
+      "production_gap_kwh": {
+        "name": "Scarto produzione · mese corrente"
+      },
+      "self_consumption_percent": {
+        "name": "Quota autoconsumata · mese corrente"
+      },
+      "self_sufficiency_percent": {
+        "name": "Autosufficienza · mese corrente"
+      }
+    },
+    "button": {
+      "export": {
+        "name": "Esporta storico CSV"
+      },
+      "resend": {
+        "name": "Invia ultimo report chiuso"
+      },
+      "test": {
+        "name": "Invia notifica di prova"
+      }
+    }
+  }
+}

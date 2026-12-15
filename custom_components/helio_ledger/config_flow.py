@@ -1,0 +1,206 @@
+"""Source selection, notification tests and previewed CSV uploads."""
+
+import csv
+from pathlib import Path
+
+import voluptuous as vol
+from homeassistant import config_entries
+from homeassistant.components.file_upload import process_uploaded_file
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import selector as s
+from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
+
+from . import DOMAIN, ENERGY, POWER
+from .archive import plan
+from .delivery import deliver
+from .report import demo
+
+
+def entity(multiple=False, domain="sensor", **kwargs):
+    return s.EntitySelector(
+        s.EntitySelectorConfig(domain=domain, multiple=multiple, **kwargs)
+    )
+
+
+def fields():
+    return vol.Schema(
+        {
+            vol.Required("name"): str,
+            vol.Required("consumption_power"): entity(True),
+            vol.Required("production_power"): entity(True),
+            vol.Optional("consumption_energy"): entity(True),
+            vol.Optional("production_energy"): entity(True),
+            vol.Optional("grid_power"): entity(),
+            vol.Required("grid_export_positive", default=False): bool,
+            vol.Optional("grid_import_energy"): entity(),
+            vol.Optional("grid_export_energy"): entity(),
+            vol.Optional("notification_target"): entity(domain="notify"),
+            vol.Optional("email_targets", default=[]): entity(
+                True, "notify", integration="smtp"
+            ),
+            vol.Required("report_hour", default=9): s.NumberSelector(
+                s.NumberSelectorConfig(
+                    min=0, max=23, step=1, mode=s.NumberSelectorMode.BOX
+                )
+            ),
+            vol.Required("send_test", default=False): bool,
+        }
+    )
+
+
+def validate(hass, data):
+    if (
+        not slugify(data["name"])
+        or any(ord(x) < 32 for x in data["name"])
+        or len(data["name"]) > 64
+    ):
+        return "name"
+    if not data["consumption_power"] or not data["production_power"]:
+        return "sources"
+    if bool(data.get("grid_import_energy")) != bool(data.get("grid_export_energy")) or (
+        data.get("grid_import_energy") and not data.get("grid_power")
+    ):
+        return "grid"
+    seen = set()
+    for k, v in data.items():
+        if not k.endswith(("_power", "_energy", "_target", "_targets")):
+            continue
+        for eid in v if isinstance(v, list) else [v]:
+            item = er.async_get(hass).async_get(eid)
+            state = hass.states.get(eid)
+            if (
+                eid in seen
+                or (not item and not state)
+                or (item and item.platform == DOMAIN)
+            ):
+                return "sources"
+            seen.add(eid)
+            if k.endswith(("_target", "_targets")):
+                if not eid.startswith("notify.") or (
+                    k == "email_targets" and (not item or item.platform != "smtp")
+                ):
+                    return "targets"
+            else:
+                units = POWER if k.endswith("_power") else ENERGY
+                if not eid.startswith("sensor.") or (
+                    state
+                    and state.state not in ("unknown", "unavailable")
+                    and state.attributes.get("unit_of_measurement") not in units
+                ):
+                    return "sources"
+    if data["send_test"] and not (
+        data.get("notification_target") or data.get("email_targets")
+    ):
+        return "targets"
+
+
+class Flow(config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return ImportFlow()
+
+    async def async_step_user(self, user_input=None):
+        return await self.form("user", user_input)
+
+    async def async_step_reconfigure(self, user_input=None):
+        return await self.form("reconfigure", user_input, self._get_reconfigure_entry())
+
+    async def form(self, step, data, entry=None):
+        errors = {}
+        if data is not None:
+            err = validate(self.hass, data)
+            if not err and any(
+                e != entry and slugify(e.title) == slugify(data["name"])
+                for e in self._async_current_entries()
+            ):
+                err = "duplicate"
+            if not err and data["send_test"]:
+                errors_found = await deliver(
+                    self.hass,
+                    data,
+                    demo(data["name"], dt_util.now(), self.hass.config.language),
+                    "setup",
+                )
+                if errors_found:
+                    err = "test"
+            if not err:
+                values = {k: v for k, v in data.items() if k != "send_test"}
+                values["report_hour"] = int(values["report_hour"])
+                if entry:
+                    return self.async_update_reload_and_abort(
+                        entry, title=data["name"], data=values
+                    )
+                return self.async_create_entry(title=data["name"], data=values)
+            errors["base"] = err
+        defaults = dict(data or (entry.data if entry else {}))
+        defaults["send_test"] = False
+        return self.async_show_form(
+            step_id=step,
+            data_schema=self.add_suggested_values_to_schema(fields(), defaults),
+            errors=errors,
+        )
+
+
+def read_upload(hass, file_id):
+    with process_uploaded_file(hass, file_id) as path:
+        if Path(path).stat().st_size > 2000000:
+            raise ValueError("File too large")
+        return Path(path).read_text(encoding="utf-8-sig")
+
+
+class ImportFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        errors = {}
+        if user_input:
+            try:
+                self.text = await self.hass.async_add_executor_job(
+                    read_upload, self.hass, user_input["file"]
+                )
+                self.closed = user_input["closed_only"]
+                _, self.changes = plan(
+                    self.config_entry.runtime_data.state,
+                    self.text,
+                    dt_util.now(),
+                    self.closed,
+                )
+            except (OSError, ValueError, OverflowError, csv.Error, KeyError):
+                errors["base"] = "invalid"
+            else:
+                if not self.changes:
+                    return self.async_abort(reason="unchanged")
+                return await self.async_step_confirm()
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("file"): s.FileSelector(
+                        s.FileSelectorConfig(accept=".csv")
+                    ),
+                    vol.Required("closed_only", default=True): bool,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_confirm(self, user_input=None):
+        if user_input is not None:
+            if not user_input["confirm"]:
+                return self.async_abort(reason="cancelled")
+            try:
+                await self.config_entry.runtime_data.apply(self.text, self.closed)
+            except ValueError:
+                return self.async_abort(reason="changed")
+            return self.async_create_entry(title="", data={})
+        return self.async_show_form(
+            step_id="confirm",
+            data_schema=vol.Schema({vol.Required("confirm", default=False): bool}),
+            description_placeholders={
+                "name": self.config_entry.title,
+                "months": ", ".join(self.changes),
+            },
+        )

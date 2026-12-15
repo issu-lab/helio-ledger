@@ -1,0 +1,171 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HelioLedger",
+        "data": {
+          "name": "Site name",
+          "consumption_power": "Consumption power sources (W/kW)",
+          "production_power": "Solar power sources",
+          "consumption_energy": "Cumulative consumption meters",
+          "production_energy": "Cumulative solar meters",
+          "grid_power": "Signed grid power",
+          "grid_export_positive": "Positive means export",
+          "grid_import_energy": "Cumulative grid import",
+          "grid_export_energy": "Cumulative grid export",
+          "notification_target": "Standard notification",
+          "email_targets": "SMTP recipients",
+          "report_hour": "Local report hour (0–23)",
+          "send_test": "Send a test now to all selected channels"
+        },
+        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only."
+      },
+      "reconfigure": {
+        "title": "HelioLedger",
+        "data": {
+          "name": "Site name",
+          "consumption_power": "Consumption power sources (W/kW)",
+          "production_power": "Solar power sources",
+          "consumption_energy": "Cumulative consumption meters",
+          "production_energy": "Cumulative solar meters",
+          "grid_power": "Signed grid power",
+          "grid_export_positive": "Positive means export",
+          "grid_import_energy": "Cumulative grid import",
+          "grid_export_energy": "Cumulative grid export",
+          "notification_target": "Standard notification",
+          "email_targets": "SMTP recipients",
+          "report_hour": "Local report hour (0–23)",
+          "send_test": "Send a test now to all selected channels"
+        },
+        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only."
+      }
+    },
+    "error": {
+      "name": "Check the name.",
+      "duplicate": "Name in use.",
+      "sources": "Check sources, units and duplicates.",
+      "grid": "Both counters require grid power.",
+      "targets": "Check recipients.",
+      "test": "At least one test failed."
+    },
+    "abort": {
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Import history",
+        "data": {
+          "file": "HelioLedger CSV v1",
+          "closed_only": "Closed months only"
+        }
+      },
+      "confirm": {
+        "title": "Confirm import",
+        "description": "Site {name}. Months to import without notifications — {months}",
+        "data": {
+          "confirm": "Confirm"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Invalid CSV or overlapping months. Try closed months only."
+    },
+    "abort": {
+      "cancelled": "Cancelled",
+      "unchanged": "No new months",
+      "changed": "Data changed, retry."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "consumption_power": {
+        "name": "Consumption · power"
+      },
+      "consumption_this_month": {
+        "name": "Consumption · this month"
+      },
+      "consumption_last_month": {
+        "name": "Consumption · last month"
+      },
+      "consumption_this_year": {
+        "name": "Consumption · this year"
+      },
+      "production_power": {
+        "name": "Solar production · power"
+      },
+      "production_this_month": {
+        "name": "Solar production · this month"
+      },
+      "production_last_month": {
+        "name": "Solar production · last month"
+      },
+      "production_this_year": {
+        "name": "Solar production · this year"
+      },
+      "self_consumption_power": {
+        "name": "Self-consumption · power"
+      },
+      "self_consumption_this_month": {
+        "name": "Self-consumption · this month"
+      },
+      "self_consumption_last_month": {
+        "name": "Self-consumption · last month"
+      },
+      "self_consumption_this_year": {
+        "name": "Self-consumption · this year"
+      },
+      "grid_import_power": {
+        "name": "Grid import · power"
+      },
+      "grid_import_this_month": {
+        "name": "Grid import · this month"
+      },
+      "grid_import_last_month": {
+        "name": "Grid import · last month"
+      },
+      "grid_import_this_year": {
+        "name": "Grid import · this year"
+      },
+      "grid_export_power": {
+        "name": "Grid export · power"
+      },
+      "grid_export_this_month": {
+        "name": "Grid export · this month"
+      },
+      "grid_export_last_month": {
+        "name": "Grid export · last month"
+      },
+      "grid_export_this_year": {
+        "name": "Grid export · this year"
+      },
+      "grid_power": {
+        "name": "Grid balance · power"
+      },
+      "consumption_gap_kwh": {
+        "name": "Consumption gap · this month"
+      },
+      "production_gap_kwh": {
+        "name": "Production gap · this month"
+      },
+      "self_consumption_percent": {
+        "name": "Self-consumption ratio · this month"
+      },
+      "self_sufficiency_percent": {
+        "name": "Self-sufficiency · this month"
+      }
+    },
+    "button": {
+      "export": {
+        "name": "Export CSV snapshot"
+      },
+      "resend": {
+        "name": "Resend latest closed report"
+      },
+      "test": {
+        "name": "Send test notification"
+      }
+    }
+  }
+}

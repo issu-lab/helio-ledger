@@ -1,0 +1,11 @@
+{
+  "domain": "helio_ledger",
+  "name": "HelioLedger",
+  "codeowners": ["@issu-lab"],
+  "config_flow": true,
+  "dependencies": ["sun"],
+  "documentation": "https://github.com/issu-lab/helio-ledger",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "version": "0.1.0"
+}

@@ -1,0 +1,27 @@
+# HelioLedger CSV v1
+
+Use UTF-8, commas and decimal points. The maximum upload size is 2 MB. Include the exact header and five rows per month. Each origin column is an amount in kWh for that metric. Their sum is the total. Blank means missing. A measured zero must be numeric.
+
+```csv
+version,month,status,snapshot_at,metric,covered_seconds,meter,power,estimated,derived,reconstructed,historical
+1,2026-11,closed,2026-12-01T09:00:00+01:00,consumption,2592000,480,,,,,
+1,2026-11,closed,2026-12-01T09:00:00+01:00,production,2592000,320,,,,,
+1,2026-11,closed,2026-12-01T09:00:00+01:00,self_consumption,2592000,,,210,,,
+1,2026-11,closed,2026-12-01T09:00:00+01:00,grid_import,2592000,,,270,,,
+1,2026-11,closed,2026-12-01T09:00:00+01:00,grid_export,2592000,,,110,,,
+```
+
+Use a single ISO timestamp with offset, in the same site time zone. The calendar month at that timestamp is open. Earlier months are closed. Use local calendar months and actual elapsed seconds including daylight saving changes. Leave coverage blank when unknown. Do not duplicate the seconds across several rows for one metric.
+
+| Origin | Meaning |
+|---|---|
+| meter | Difference between cumulative readings |
+| power | Integrated power |
+| estimated | Estimated exchange or night-time zero |
+| derived | Calculated from measured grid power |
+| reconstructed | Reconstructed history |
+| historical | Historical total without detailed provenance |
+
+Choose **Configure**, upload the CSV, review the target and months, then confirm. Closed months only is the default. To continue an open snapshot, uncheck that box. The snapshot must precede the first native sample. A gap between snapshot and startup stays uncovered. No proportional subtraction is attempted. A prior import or an overlapping interval blocks the batch. Identical months are skipped. A previously merged open prefix cannot be added twice. The import checks dates and values again on confirmation.
+
+CSV carries no source identity. Check the site before confirming. Monthly totals cannot recreate missing intra-day exchange flows. The private JSON mapping provided by the legacy exporter is for manual source selection only.
