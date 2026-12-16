@@ -1,2 +1,3 @@
 homeassistant==2026.12.2
 aiosmtplib==5.1.3
+mutagen==1.48.1
