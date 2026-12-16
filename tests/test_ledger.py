@@ -219,6 +219,24 @@ class Tests(unittest.TestCase):
         self.assertNotIn("Progressivo 2026 · €", monthly["html"])
         self.assertIn("Progressivo 2026 · €", annual["html"])
 
+    def test_economic_priority(self):
+        k = "2026-11"
+        rows = {k: record(k)}
+        rows[k]["grid_import"]["seconds"] /= 2
+        rates = {k: dict(purchase_price=0.24, export_price=0.10)}
+        result = render("Site", k, rows, NOW, "it", prices=rates)
+        for part in ("message", "html"):
+            text = result[part]
+            self.assertLess(text.index("53,80 €"), text.index("50,00%"))
+            self.assertLess(text.index("61,40 €"), text.index("480,00"))
+            self.assertIn("Prelievo 64,80 € − ricavo da immissione 11,00 €", text)
+        rates[k]["export_price"] = 1
+        credit = render("Site", k, rows, NOW, "it", prices=rates)
+        self.assertIn("Ricavo netto stimato 45,20 €", credit["message"])
+        del rates[k]["export_price"]
+        unknown = render("Site", k, rows, NOW, "it", prices=rates)
+        self.assertIn("Costo netto stimato Non disponibile", unknown["message"])
+
     def test_fill_closed_prices(self):
         state = dict(
             since=NOW.isoformat(), months={}, closed=[], imported=[], prices={}

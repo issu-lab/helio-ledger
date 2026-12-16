@@ -176,18 +176,10 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
         amount = cost[COSTS[i]]
         if amount is not None:
             lines[-1] += f" · {euro(amount)} {notes[i]}"
-        if m == "grid_export" and cost["export_revenue"] is not None:
-            lines.append(
-                tr("↳ Ricavo stimato ", "↳ Estimated revenue ")
-                + euro(cost["export_revenue"])
-            )
         rows.append(
             f'<tr><td style="color:{colors[i]}">{labels[i]}</td><td><b>{val}</b></td><td>{delta(prev, m)}</td><td>{delta(str(int(year) - 1) + "-" + month, m)}</td><td>{pct}</td></tr>'
         )
     if tariffs:
-        for i in (6, 7):
-            if cost[COSTS[i]] is not None:
-                lines.append(labels_eur[i] + " " + euro(cost[COSTS[i]]))
         lines.append(rate_text)
         lines.append(estimate)
     d = diagnostics(current, duration(k, now))
@@ -227,14 +219,82 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     flow_coverage = [quality(k, m) for m in METRICS[2:]]
     limited = any(v is None or v < 99.5 for v in flow_coverage)
     if limited:
-        coverage_note = tr("Scambi parziali", "Partial flows")
+        coverage_note = tr("Copertura scambi parziale", "Partial flow coverage")
         if None not in flow_coverage:
             coverage_note += " · " + fmt(min(flow_coverage)) + "%"
         coverage_note += " · " + tr(
             "Netto e beneficio riferiti ai soli dati disponibili",
             "Net cost and benefit cover recorded flows only",
         )
-        warnings.append(coverage_note)
+
+    def net_label(value):
+        if value is not None and value < 0:
+            return tr("Ricavo netto stimato", "Estimated net earnings")
+        return labels_eur[7]
+
+    net = cost["net_cost"]
+    missing = tr("Non disponibile", "Unavailable")
+    amount = euro(abs(net)) if net is not None else missing
+    calculation = (
+        " − ".join(
+            label + " " + euro(cost[field])
+            for label, field in (
+                (tr("Prelievo", "Purchases"), "import_cost"),
+                (tr("ricavo da immissione", "export revenue"), "export_revenue"),
+            )
+        )
+        if net is not None
+        else tr(
+            "Servono entrambe le tariffe e i dati di scambio",
+            "Both rates and grid readings are required",
+        )
+    )
+    if net is not None and net < 0:
+        calculation = (
+            tr("Ricavo da immissione ", "Export revenue ")
+            + euro(cost["export_revenue"])
+            + tr(" − prelievo ", " − purchases ")
+            + euro(cost["import_cost"])
+        )
+    summary_lines = [net_label(net) + " " + amount, calculation]
+    banner = f"""<div style="margin-top:16px;font-size:16px">{net_label(net)}</div>
+    <div style="font-size:{34 if net is not None else 22}px;font-weight:bold;line-height:1.35">{amount}</div>
+    <div style="font-size:14px;line-height:1.45">{calculation}</div>"""
+    if limited:
+        summary_lines.insert(1, "⚠️ " + coverage_note)
+        banner += f'<div style="margin-top:10px;padding:8px;background:#fff2d6;color:#743b08;border-radius:8px;font-size:13px;line-height:1.4">{coverage_note}</div>'
+    benefit = ""
+    if cost["benefit"] is not None:
+        gain = (
+            tr("Beneficio fotovoltaico", "Solar benefit")
+            + " · "
+            + euro(cost["benefit"])
+        )
+        explanation = (
+            tr("Autoconsumo ", "Self-consumption savings ")
+            + euro(cost["savings"])
+            + tr(" + vendita ", " + export revenue ")
+            + euro(cost["export_revenue"])
+        )
+        summary_lines.extend([gain, explanation])
+        benefit = f'<div style="background:#e8f7f1;color:#075b48;padding:12px;border-radius:10px;line-height:1.5;font-size:13px"><b style="font-size:16px">{gain}</b><br>{explanation}</div>'
+    if month == "12" and not compact:
+        yearly = ytd_cost["net_cost"]
+        partial = len(economic) < 12 or any(
+            not complete(j, m) for j in economic for m in METRICS[2:]
+        )
+        annual_text = (
+            year
+            + " · "
+            + net_label(yearly)
+            + " "
+            + (euro(abs(yearly)) if yearly is not None else missing)
+        )
+        if partial:
+            annual_text += tr(" (dati parziali)", " (partial data)")
+        banner += f'<div style="margin-top:12px;font-weight:bold">{annual_text}</div>'
+        summary_lines.append(annual_text)
+    lines[2:2] = summary_lines
     if any(len(prices.get(j, {})) < 2 for j in economic):
         warnings.append(
             tr(
@@ -276,14 +336,6 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
             detail.append(f"""<tr><td style="padding:7px 0;color:{colors[i]}">{labels[i]}</td>
             <td align="right">{number(current, m)}</td>
             <td align="right"><b>{euro(cost[COSTS[i]])}</b><br><span style="font-size:11px;color:#62586c">{hints[i]}</span></td></tr>""")
-        if cost["export_revenue"] is not None:
-            detail.append(
-                f'<tr><td colspan="2" style="padding:8px 0">{labels_eur[5]}</td><td align="right"><b>{euro(cost["export_revenue"])}</b></td></tr>'
-            )
-        headline = "".join(
-            f'<td width="50%" style="padding:10px;font-size:12px">{labels_eur[i]}<br><b style="font-size:19px;line-height:1.55">{euro(cost[COSTS[i]])}</b></td>'
-            for i in (7, 6)
-        )
         progress = f"{labels[1]} {year} · {number(annual, 'production')}&nbsp;kWh"
         change = delta(prev, "consumption")
         comparison = (
@@ -302,12 +354,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
             ]
             if x
         ]
-        notice = " · ".join(warnings[1:] if limited else warnings).replace(" (*)", "")
-        alert = (
-            f'<div style="font-size:12px;color:#914931;margin:6px 0">{coverage_note}</div>'
-            if limited
-            else ""
-        )
+        notice = " · ".join(warnings).replace(" (*)", "")
         if None not in q and not limited:
             info.append(
                 tr("Copertura minima ", "Minimum coverage ") + fmt(min(q)) + "%"
@@ -317,10 +364,8 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
         <div style="max-width:600px;margin:auto;background:white;border-radius:16px;overflow:hidden;overflow-wrap:anywhere">
         <div style="padding:20px;color:white;background-color:#7130a0;background-image:linear-gradient(125deg,#332048,#7130a0,#b43792)">
         <table role="presentation" width="100%" style="color:white;font-size:13px"><tr><td>{marker}HelioLedger</td><td align="right">{tr("Report mensile", "Monthly report")} · {month}/{year}</td></tr></table>
-        <div style="font-size:23px;margin-top:14px">{escape(name)}</div></div>
-        <div style="padding:12px">
-        <table role="presentation" width="100%" style="background:#f5f1f8;color:#582479;border-radius:12px"><tr>{headline if tariffs else ""}</tr></table>
-{alert}
+        <div style="font-size:18px;margin-top:6px">{escape(name)}</div>{banner}</div>
+        <div style="padding:12px">{benefit}
         <table width="100%" cellspacing="0" style="margin:10px 0;font-size:13px;border-collapse:collapse">
         <tr style="font-size:11px;color:#62586c"><th align="left">{tr("Energia", "Energy")}</th><th align="right">kWh</th><th align="right">{tr("Valore", "Value")}</th></tr>
         {"".join(detail)}</table>
@@ -409,8 +454,8 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     <div style="max-width:640px;margin:auto;background:white;border-radius:20px;overflow:hidden;overflow-wrap:anywhere">
     <div style="padding:26px;color:white;background-color:#7130a0;background-image:linear-gradient(135deg,#332048,#7130a0,#b43792)">
     {marker}HelioLedger &nbsp; · &nbsp; {month}/{year}<h1 style="font-size:24px">{escape(name)}</h1>
-    {tr("Dicembre e consuntivo annuale", "December and annual review")}</div>
-    <div class="body" style="padding:22px">
+    {tr("Dicembre e consuntivo annuale", "December and annual review")}{banner}</div>
+    <div class="body" style="padding:22px">{benefit}
     <table width="100%" role="presentation" style="background:#f5f1f8;border-radius:14px;margin-bottom:16px"><tr>
     {"".join(f'<td width="50%" style="padding:14px 10px;text-align:left;color:#6f6878;font-size:12px">{labels[i]}<br><b class="hero" style="font-size:20px;line-height:1.75;color:{colors[i]}">{number(current, m)} <small>kWh</small></b></td>' for i, m in enumerate(METRICS[:2]))}
     </tr></table><table width="100%" style="font-size:13px;border-collapse:collapse">

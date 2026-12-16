@@ -42,7 +42,7 @@ A price change recalculates the entire current calendar month and carries forwar
 | Solar benefit | Savings + estimated revenue |
 | Net energy cost | Grid cost − estimated revenue |
 
-Only revenue offsets purchases. A negative net means estimated revenue exceeded the energy purchase cost. Missing tariffs or energy readings remain unknown. Both the text notification and HTML report show the monthly valuation. The December email includes a breakdown for the reporting year.
+Only revenue offsets purchases. A negative net means estimated revenue exceeded the energy purchase cost. Missing tariffs or energy readings remain unknown. Both notifications lead with monthly net cost or net earnings, the grid calculation and any coverage warning. Solar benefit combines avoided purchases with export revenue and is shown separately. The December email includes a breakdown for the reporting year.
 
 ## Measurements and quality
 
