@@ -1,8 +1,70 @@
-# HelioLedger
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/issu-lab/helio-ledger/main/assets/helio-ledger-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/issu-lab/helio-ledger/main/assets/helio-ledger-banner-light.png">
+  <img src="https://raw.githubusercontent.com/issu-lab/helio-ledger/main/assets/helio-ledger-banner-light.png" alt="HelioLedger — Solar energy and savings" width="100%">
+</picture>
 
-Local Home Assistant integration for solar energy accounting. Track electricity used at home, solar production, direct self-consumption, grid imports and exports. Keep independent histories for several installations. The integration reads sensors and never controls loads.
+<div align="center">
 
-[Monthly email](examples/email.html) · [Annual email](examples/email-annual.html) · [Standard notification](examples/notification.txt) · [CSV format](CSV.md)
+[![Status](https://img.shields.io/badge/status-active_development-F800FF?style=flat-square)](#project-status)
+[![Release](https://img.shields.io/github/v/release/issu-lab/helio-ledger?style=flat-square&label=release)](https://github.com/issu-lab/helio-ledger/releases)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.12.0%2B-41BDF5?style=flat-square&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5?style=flat-square&logo=homeassistant&logoColor=white)](#install-with-home-assistant-marketplace)
+[![License](https://img.shields.io/badge/license-MIT-F800FF?style=flat-square)](LICENSE)
+
+**See how much solar energy you used at home, what it saved you and what you earned from exports.**
+
+</div>
+
+HelioLedger runs locally in Home Assistant. It combines readings from your home, solar inverter and optional grid meter into a monthly energy report. Each installation keeps its own history, prices and notification settings. The integration reads sensors and never controls loads.
+
+## Project Status
+
+| Field | Current state |
+|---|---|
+| Maturity | 🟡 Active development |
+| Used in my homelab | Yes, for solar monitoring and monthly email |
+| Recommended for production | Not yet. Check coverage and compare readings with your meters. |
+| Setup difficulty | 🟡 Intermediate. Requires matching sensors, units and grid direction. |
+| Documentation | [Setup](#setup), [CSV format](CSV.md) and [report examples](#report-examples) |
+| Source version | 0.2.4 · [Changelog](CHANGELOG.md) |
+| Home Assistant | 2026.12.0 or later · tested with 2026.12.2 |
+
+> [!IMPORTANT]
+> Amounts cover the energy component only. Fixed fees and other charges are excluded. When coverage is partial, grid and consumption figures may describe different periods. Check the warning before comparing them.
+
+## Why It Exists
+
+A panel can produce energy you use immediately or energy you sell to the grid. These have different values. HelioLedger uses the purchase price for avoided purchases and the export price for revenue, so you can see both amounts separately.
+
+## Features
+
+- Combine multiple home and solar meters into one total per energy flow.
+- Measure grid exchanges with a signed power sensor or estimate them from consumption and production.
+- Keep readings and tariffs across restarts and overnight inverter outages.
+- Receive short notifications, HTML email or both. January includes the previous year.
+- Import compatible CSV history and export snapshots for migration.
+
+## How It Works
+
+HelioLedger samples power when readings change and every 30 seconds. When you select lifetime energy counters, it uses their increments for that group. It saves recorded values locally and flags gaps. [Measurement details](#measurements-and-quality) explain how missing readings affect the totals.
+
+## Report Examples
+
+In this fictional month the home consumed 1,230 kWh. Solar covered 340 kWh directly, saving **€81.60** at €0.24/kWh.
+
+| Energy flow | kWh | Estimate |
+|---|---:|---:|
+| Grid purchases | 890 | €213.60 |
+| Self-consumption | 340 | €81.60 saved |
+| Without solar | 1,230 | €295.20 |
+| Grid exports | 230 | €23.00 earned |
+
+At €0.10/kWh for exports, solar provided **€104.60** in combined savings and revenue. Net energy cost was **€190.60**.
+
+[Monthly text](examples/notification.txt) · [Annual text](examples/notification-annual.txt) · [Monthly email](examples/email.html) · [Annual email](examples/email-annual.html)
+
+Download the HTML examples and open them in a browser to see the email layout. The footer logo loads from GitHub when remote images are enabled.
 
 ## Install with Home Assistant Marketplace
 
@@ -12,7 +74,7 @@ Local Home Assistant integration for solar energy accounting. Track electricity 
 <!-- ha-marketplace:exclude-end -->
 On Home Assistant 2026.12 or newer, open **Settings → Marketplace → Add from link**. Connect GitHub if prompted. Enter `https://github.com/issu-lab/helio-ledger`, choose **Integration** if asked and install. Restart Home Assistant and add **HelioLedger** under **Settings → Devices & services**.
 
-This is an early build. Back up your configuration before installation. If you are carrying over the open month, take the snapshot before adding the new instance.
+Back up your configuration before installation. If you are carrying over the open month, take the snapshot before adding the new instance.
 
 ## Setup
 
@@ -24,8 +86,6 @@ Enable Sun and file uploads for CSV import. Use a distinct site name. Open **Con
 4. Choose a short text destination (a notify entity or a registered notify action marked ⚡), HTML email via SMTP recipient entities, or both. Leave both blank to monitor silently. The optional test sends a clearly marked fictional report immediately. Test only with intended destinations.
 
 To add a line meter later, open **Configure → Grid and bidirectional meter**. Choose the signed power sensor and check its sign while importing. Keep it separate from whole-house load. Measured flows replace estimates going forward. Previously recorded samples and closed months are retained. Clear the grid fields to resume estimation.
-
-The model assumes solar is the only local generation and export source. Batteries and vehicle-to-grid operation require different accounting and are outside this version.
 
 ## Tariffs and economic balance
 
@@ -79,18 +139,44 @@ In **Configure → Import CSV history**, upload a HelioLedger CSV and optionally
 
 To complete an earlier import, reuse its original file with **Closed months only** enabled. Identical closed energy records can receive missing rates without adding any energy. Existing prices take precedence over fallback values. An explicit conflict with a stored price or a difference in closed energy records blocks the batch. Confirmation regenerates affected CSV and HTML files without dispatching messages. Use **Resend latest closed report** for a fresh copy.
 
+## Limitations
+
+The model assumes solar is the only local generation and export source. Batteries and vehicle-to-grid operation require different accounting. Verify the direction of your grid meter before relying on estimates. A physical bidirectional meter and delivery to your phone still need validation in your installation.
+
 ## Development
 
 Run with Python 3.14 and Home Assistant 2026.12.2, including its SMTP dependency. Tests use temporary configuration and simulated recipients.
 
 ```sh
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests
 python tests/smoke.py
 python tests/preview.py
 ```
 
-Field verification with real meters and email clients is pending.
-
 ## License
 
-No open-source license has been selected yet.
+[MIT](LICENSE) — Copyright © 2026 iSSU Lab.
+
+> [!TIP]
+> **Free to use, welcome to build on.**
+>
+> You are welcome to use, modify and redistribute HelioLedger under the MIT
+> license, including in your own projects. Retain the copyright and license
+> notices as required by that license.
+>
+> **If you build on this project, please credit iSSU Lab and link to the
+> [original repository](https://github.com/issu-lab/helio-ledger).**
+> This acknowledgment is appreciated, but is not an additional license condition.
+
+<div align="center">
+
+This project is part of the **iSSU Open Homelab ecosystem**.
+
+<a href="https://github.com/issu-lab/Open-Homelab">
+  <img src="https://raw.githubusercontent.com/issu-lab/helio-ledger/main/assets/issu-open-homelab-badge.png"
+       alt="Explore iSSU Open Homelab"
+       width="480">
+</a>
+
+</div>

@@ -17,7 +17,7 @@ from .pricing import COSTS, money, summary
 
 FOOTER = """<div style="padding:17px;border-top:1px solid #e4dfe7;text-align:center;background:white">
 <a href="https://github.com/issu-lab/helio-ledger" style="text-decoration:none">
-<img src="https://raw.githubusercontent.com/issu-lab/energy-report/main/assets/issu-lab-wordmark-nodus-magenta-high-resolution.png"
+<img src="https://raw.githubusercontent.com/issu-lab/helio-ledger/main/assets/issu-lab-wordmark-nodus-magenta-high-resolution.png"
 width="168" alt="iSSU Lab" style="display:inline-block;width:168px;max-width:46%;height:auto;border:0"></a></div>"""
 
 
