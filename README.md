@@ -27,7 +27,7 @@ HelioLedger runs locally in Home Assistant. It combines readings from your home,
 | Recommended for production | Not yet. Check coverage and compare readings with your meters. |
 | Setup difficulty | 🟡 Intermediate. Requires matching sensors, units and grid direction. |
 | Documentation | [Setup](#setup), [CSV format](CSV.md) and [report examples](#report-examples) |
-| Source version | 0.2.4 · [Changelog](CHANGELOG.md) |
+| Source version | 0.2.5 · [Changelog](CHANGELOG.md) |
 | Home Assistant | 2026.12.0 or later · tested with 2026.12.2 |
 
 > [!IMPORTANT]
@@ -132,6 +132,12 @@ The first minute check after 09:00 local time on day one closes the previous mon
 Back up the complete Home Assistant configuration including hidden storage. Per-entry state is saved every minute and on clean unload. A crash can lose the last unsaved interval. The private directory `/config/helio_ledger/<entry_id>/` contains annual CSVs of closed months, a replaceable snapshot CSV, monthly HTML for local viewing or printing to PDF, and native hourly JSON files grouped by UTC month. The latter preserve source contributions and seconds across repeated local hours. CSV imports do not reconstruct hourly records, entity registry entries or Recorder history. Monitor disk use and preserve exports before deleting a configuration.
 
 To migrate in parallel, take the old snapshot **before adding** the new instance if carrying over the open month. Leave the existing integration, dashboards and automation references unchanged. Import with a preview and compare both sets of sensors over matching intervals. If the new instance is already collecting, use only earlier closed months. CSV import never sends reports. To roll back, disable HelioLedger and retain the old integration.
+
+### Recovering production at import
+
+If an imported solar total stops at the last complete hour, HelioLedger checks the open month on its minute timer. Recovery requires one lifetime PV meter, Recorder history at setup and consistent hourly totals before and after the handover. The integration counts only the missing increase as reconstructed production. Monthly and yearly totals reflect the adjustment. Daily and hourly readings, grid exchanges and coverage stay unchanged.
+
+Keep Recorder history until the check succeeds. Missing evidence is retried hourly while that month is current. No reimport is needed. Multiple PV counters, resets or inconsistent readings can prevent automatic recovery.
 
 ## Fill missing historical prices
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5 — 2026-12-16
+
+- Recover missing solar production between an imported hourly total and the first native lifetime reading. The next periodic check verifies the gap using local Recorder data and adds it once to the open month.
+- Keep closed reports, tariffs, daily readings and grid estimates unchanged. Missing or conflicting evidence leaves the ledger untouched.
+
 ## 0.2.4 — 2026-12-16
 
 - Edit home and solar sensors, the bidirectional meter and delivery settings independently from **Configure**. CSV import stays available in the same menu.

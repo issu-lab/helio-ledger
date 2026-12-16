@@ -34,6 +34,7 @@ from .model import (
     start,
 )
 from .pricing import money, rate, summary
+from .reconcile import reconcile
 from .report import demo, render
 
 DOMAIN = "helio_ledger"
@@ -60,6 +61,7 @@ class Ledger:
         self.store = Store(hass, 1, self.signal)
         self.folder = Path(hass.config.path(DOMAIN, entry.entry_id))
         self.previous = None
+        self.next_pv_check = 0
         self.lock = asyncio.Lock()
         self.stops = []
         self.active = True
@@ -296,6 +298,7 @@ class Ledger:
                 return
             now = dt_util.now()
             self.sample()
+            await reconcile(self, now, ENERGY)
             for k in sorted(self.state["months"]):
                 due = following(start(k, now.tzinfo)).replace(
                     hour=self.config["report_hour"]
