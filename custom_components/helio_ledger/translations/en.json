@@ -57,7 +57,7 @@
       "init": {
         "title": "Import history",
         "data": {
-          "file": "HelioLedger CSV v1",
+          "file": "HelioLedger CSV v1 / v2",
           "closed_only": "Closed months only"
         }
       },
@@ -154,6 +154,93 @@
       },
       "self_sufficiency_percent": {
         "name": "Self-sufficiency · this month"
+      },
+      "consumption_today": {
+        "name": "Consumption · today"
+      },
+      "production_today": {
+        "name": "Solar production · today"
+      },
+      "self_consumption_today": {
+        "name": "Self-consumption · today"
+      },
+      "grid_import_today": {
+        "name": "Grid import · today"
+      },
+      "grid_export_today": {
+        "name": "Grid export · today"
+      },
+      "consumption_value_this_month": {
+        "name": "Cost without solar · this month"
+      },
+      "consumption_value_last_month": {
+        "name": "Cost without solar · last month"
+      },
+      "consumption_value_this_year": {
+        "name": "Cost without solar · this year"
+      },
+      "production_value_this_month": {
+        "name": "Solar equivalent value · this month"
+      },
+      "production_value_last_month": {
+        "name": "Solar equivalent value · last month"
+      },
+      "production_value_this_year": {
+        "name": "Solar equivalent value · this year"
+      },
+      "savings_this_month": {
+        "name": "Self-consumption savings · this month"
+      },
+      "savings_last_month": {
+        "name": "Self-consumption savings · last month"
+      },
+      "savings_this_year": {
+        "name": "Self-consumption savings · this year"
+      },
+      "import_cost_this_month": {
+        "name": "Grid purchase cost · this month"
+      },
+      "import_cost_last_month": {
+        "name": "Grid purchase cost · last month"
+      },
+      "import_cost_this_year": {
+        "name": "Grid purchase cost · this year"
+      },
+      "export_equivalent_this_month": {
+        "name": "Export equivalent value · this month"
+      },
+      "export_equivalent_last_month": {
+        "name": "Export equivalent value · last month"
+      },
+      "export_equivalent_this_year": {
+        "name": "Export equivalent value · this year"
+      },
+      "export_revenue_this_month": {
+        "name": "Estimated export revenue · this month"
+      },
+      "export_revenue_last_month": {
+        "name": "Estimated export revenue · last month"
+      },
+      "export_revenue_this_year": {
+        "name": "Estimated export revenue · this year"
+      },
+      "benefit_this_month": {
+        "name": "Solar benefit · this month"
+      },
+      "benefit_last_month": {
+        "name": "Solar benefit · last month"
+      },
+      "benefit_this_year": {
+        "name": "Solar benefit · this year"
+      },
+      "net_cost_this_month": {
+        "name": "Estimated net cost · this month"
+      },
+      "net_cost_last_month": {
+        "name": "Estimated net cost · last month"
+      },
+      "net_cost_this_year": {
+        "name": "Estimated net cost · this year"
       }
     },
     "button": {
@@ -164,7 +251,15 @@
         "name": "Resend latest closed report"
       },
       "test": {
-        "name": "Send test notification"
+        "name": "Send test monthly report"
+      }
+    },
+    "number": {
+      "purchase_price": {
+        "name": "Purchase price"
+      },
+      "export_price": {
+        "name": "Export price"
       }
     }
   }

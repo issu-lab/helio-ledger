@@ -146,3 +146,72 @@ class Tests(unittest.TestCase):
         self.assertEqual(
             months["2027-01"]["production"], {"energy": {"estimated": 0}, "seconds": 30}
         )
+
+    def test_multiple_independent_counters(self):
+        months, days, meters = {}, {}, {}
+        last = None
+        for n, (a, b) in enumerate([(10, 8), (11, None), (12, 10), (0, 14), (1, 15)]):
+            current = (
+                NOW + timedelta(seconds=n * 30),
+                P,
+                {"consumption": {"a": a, "b": b}},
+            )
+            accumulate(months, last, current, False, days=days, baselines=meters)
+            last = current
+        self.assertEqual(total(months["2027-01"], "consumption"), 10)
+        self.assertEqual(days["2027-01-03"]["consumption"]["seconds"], 30)
+        self.assertEqual(months["2027-01"]["consumption"]["energy"]["reconstructed"], 2)
+
+    def test_economics(self):
+        from custom_components.helio_ledger.pricing import money, summary
+
+        row = {
+            m: {"energy": {"meter": v}, "seconds": 100}
+            for m, v in zip(METRICS, (1230, 570, 340, 890, 230))
+        }
+        prices = {"purchase_price": 0.24, "export_price": 0.10}
+        self.assertEqual(
+            list(money(row, prices).values()),
+            [295.2, 136.8, 81.6, 213.6, 55.2, 23, 104.6, 190.6],
+        )
+        self.assertIsNone(money(row, {"purchase_price": 0.24})["net_cost"])
+        self.assertEqual(money(row, {**prices, "export_price": 0})["net_cost"], 213.6)
+        _, summed = summary(
+            {"2026-01": row, "2026-02": row},
+            {
+                "2026-01": prices,
+                "2026-02": dict(purchase_price=0.20, export_price=0.05),
+            },
+            "2026-02",
+        )
+        self.assertEqual(summed["net_cost"], 357.1)
+        msg = render(
+            "Demo", "2026-12", {"2026-12": row}, NOW, "it", prices={"2026-12": prices}
+        )
+        for v in ("55,20 €", "23,00 €", "190,60 €"):
+            self.assertIn(v, msg["message"])
+            self.assertIn(v, msg["html"])
+
+    def test_csv_prices(self):
+        months = {"2026-12": record("2026-12")}
+        rates = {"2026-12": {"purchase_price": 0.24, "export_price": 0}}
+        state = dict(since=NOW.isoformat(), months={}, closed=[], imported=[])
+        text = encode(months, NOW, rates)
+        out, _ = plan(state, text, NOW)
+        self.assertEqual(out["prices"], rates)
+        self.assertEqual(out["months"], months)
+        for v in ("nan", "-0.1", "0.20"):
+            with self.assertRaises(ValueError):
+                plan(state, text.replace("0.24", v, 1), NOW)
+
+    def test_short_month_and_full_december(self):
+        rows = {k: record(k) for k in ("2026-11", "2026-12")}
+        prices = {k: dict(purchase_price=0.24, export_price=0.10) for k in rows}
+        monthly = render("Site", "2026-11", rows, NOW, "it", prices=prices)
+        annual = render("Site", "2026-12", rows, NOW, "it", prices=prices)
+        self.assertNotIn("Consuntivo", monthly["title"])
+        self.assertIn("Consuntivo 2026", annual["title"])
+        self.assertNotIn("Σ", monthly["html"])
+        self.assertIn("Costo netto stimato", monthly["html"])
+        self.assertIn("Σ", annual["html"])
+        self.assertLess(len(monthly["html"]), len(annual["html"]) / 2)

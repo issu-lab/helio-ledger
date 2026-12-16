@@ -82,13 +82,22 @@ async def run(temp):
         sensors = [
             x for x in hass.states.async_all("sensor") if "helio_ledger" in x.entity_id
         ]
-        assert len(sensors) == 25, len(sensors)
+        assert len(sensors) == 54, len(sensors)
         assert (
             float(hass.states.get("sensor.helio_ledger_roof_grid_power").state) == -200
         )
         from custom_components.helio_ledger.archive import encode
         from custom_components.helio_ledger.model import METRICS, duration, key, start
 
+        for name, val in (("purchase_price", 0.24), ("export_price", 0.1)):
+            eid = "number.helio_ledger_roof_" + name
+            assert hass.states.get(eid).state == "unknown"
+            await hass.services.async_call(
+                "number", "set_value", {"entity_id": eid, "value": val}, blocking=True
+            )
+            assert float(hass.states.get(eid).state) == val
+        resend = "button.helio_ledger_roof_resend"
+        assert hass.states.is_state(resend, "unavailable")
         now = dt_util.now()
         prev = key(start(key(now), now.tzinfo) - timedelta(days=2))
         older = key(start(prev, now.tzinfo) - timedelta(days=2))
@@ -117,6 +126,7 @@ async def run(temp):
         f = await options.async_configure(f["flow_id"], {"confirm": True})
         assert len(calls) == 2 and older in data.state["closed"]
         data.state["months"][prev] = row(prev)
+        data.state["prices"][prev] = dict(data.state["rates"])
         with patch(
             "custom_components.helio_ledger.dt_util.now",
             return_value=now.replace(day=2) if now.day < 2 else now,
@@ -142,6 +152,8 @@ async def run(temp):
         assert msg.get_body(("plain",)).get_content().strip() == calls[-2][1]["message"]
         assert msg.get_body(("html",)).get_content().strip() == calls[-1][1]["html"]
         print("PASS HA upload and SMTP multipart/alternative without network delivery")
+        assert not hass.states.is_state(resend, "unavailable")
+        await data.set_rate("purchase_price", 0.31)
         for code in ("export", "resend", "test"):
             await hass.services.async_call(
                 "button",
@@ -150,6 +162,9 @@ async def run(temp):
                 blocking=True,
             )
         assert len(calls) == 8
+        assert calls[2:4] == calls[4:6]
+        assert "[TEST]" in calls[-1][1]["title"]
+        await data.set_rate("purchase_price", 0.24)
         assert (data.folder / "helio-ledger-snapshot.csv").exists()
         hass.states.async_set("notify.phone", "unavailable")
         from custom_components.helio_ledger.delivery import deliver
@@ -173,9 +188,75 @@ async def run(temp):
         assert r["reason"] == "reconfigure_successful", r
         await asyncio.wait_for(hass.async_block_till_done(), 8)
         assert prev in entry.runtime_data.state["closed"]
+        assert entry.runtime_data.state["rates"] == {
+            "purchase_price": 0.24,
+            "export_price": 0.1,
+        }
+        await entry.runtime_data.set_rate("purchase_price", 0.33)
+        assert entry.runtime_data.state["prices"][prev]["purchase_price"] == 0.24
+        assert (
+            float(hass.states.get("sensor.helio_ledger_roof_net_cost_last_month").state)
+            == 10.4
+        )
+
+        # Two independent meters for each group. Reload while the inverter sleeps.
+        def meter(name, value):
+            hass.states.async_set(
+                "sensor." + name, value, {"unit_of_measurement": "kWh"}
+            )
+
+        for device in ("east", "west", "up", "down"):
+            meter(device, 100)
+        flow = await hass.config_entries.flow.async_init(
+            "helio_ledger",
+            context={"source": "reconfigure", "entry_id": entry.entry_id},
+        )
+        changed = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                **settings,
+                "send_test": False,
+                "email_targets": [],
+                "production_energy": ["sensor.east", "sensor.west"],
+                "consumption_energy": ["sensor.up", "sensor.down"],
+            },
+        )
+        assert changed["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+
+        def reading(metric):
+            return float(hass.states.get("sensor.helio_ledger_roof_" + metric).state)
+
+        before = reading("production_this_month")
+        loads = reading("consumption_this_month")
+        meter("east", 101)
+        meter("west", 102)
+        meter("down", 104)
+        meter("up", 105)
+        await hass.async_block_till_done()
+        assert abs(reading("production_this_month") - before - 3) < 0.001
+        assert abs(reading("consumption_this_month") - loads - 9) < 0.001
+        hass.states.async_set("sun.sun", "below_horizon")
+        hass.states.async_set("sensor.pv", "unavailable")
+        meter("east", "unavailable")
+        meter("west", "unavailable")
+        await hass.async_block_till_done()
+        daily = reading("production_today")
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert reading("production_power") == 0
+        assert reading("production_today") == daily
+        assert abs(reading("production_this_month") - before - 3) < 0.001
+        meter("east", 101.5)
+        meter("west", 102)
+        await hass.async_block_till_done()
+        assert abs(reading("production_this_month") - before - 3.5) < 0.001
+        await hass.config_entries.async_reload(entry.entry_id)
+        assert abs(reading("production_this_month") - before - 3.5) < 0.001
+        print("PASS independent counters, sleeping inverter, reload and reconciliation")
         await hass.config_entries.async_unload(entry.entry_id)
         print(
-            "PASS HA: 25 sensors, two channels, test, failure isolation, import, close, idempotency, buttons and reload"
+            "PASS HA: 54 sensors, two channels, test, failure isolation, import, close, idempotency, buttons and reload"
         )
     except BaseException:
         import traceback

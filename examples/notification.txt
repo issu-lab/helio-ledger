@@ -1,14 +1,14 @@
-[TEST] HelioLedger · Casa demo · 12/2026
+[TEST] HelioLedger · Casa demo · 11/2026
 
-☀️ [TEST] HELIOLEDGER · Casa demo
-📅 12/2026
-🔵 Consumo: 510,00 kWh
-🟡 Produzione FV: 235,00 kWh
-🟢 Autoconsumo: 180,00 kWh
-🔴 Prelievo: 330,00 kWh
-🟣 Immissione: 55,00 kWh
-Quota autoconsumata 76,60% · Autosufficienza 35,29%
-↔️ Consumo sul mese precedente +5,2%
-📈 Progressivo 2026 · Casa 5673,00 · FV 5777,00 kWh
-Copertura minima 99,80%
+[TEST] ☀️ Casa demo · 11/2026
+🔵 Consumo: 1230,00 kWh · 295,20 € teorici
+🟡 Produzione FV: 570,00 kWh · 136,80 € equivalenti
+🟢 Autoconsumo: 340,00 kWh · 81,60 € risparmiati
+🔴 Prelievo: 890,00 kWh · 213,60 € di spesa stimata
+🟣 Immissione: 230,00 kWh · 55,20 € equivalenti
+↳ Ricavo stimato 23,00 €
+Beneficio FV 104,60 €
+Costo netto stimato 190,60 €
+Acquisto 0,24 €/kWh · Vendita 0,10 €/kWh
+📈 Progressivo 2026 · Casa 5908,00 · FV 5792,00 kWh
 ⚠️ Scambi stimati inclusi

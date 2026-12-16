@@ -10,6 +10,7 @@ from homeassistant.util import slugify
 
 from . import DOMAIN
 from .model import METRICS, PERIODS, coverage, total
+from .pricing import COSTS
 
 
 class Base(Entity):
@@ -81,6 +82,20 @@ class Reading(Base, SensorEntity):
         }
 
 
+class Cost(Base, SensorEntity):
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_device_class = SensorDeviceClass.MONETARY
+
+    def __init__(self, entry, metric, period):
+        self.metric = metric
+        self.period = period
+        super().__init__(entry, metric + "_" + period, "sensor")
+
+    @property
+    def native_value(self):
+        return self.data.costs[self.period][self.metric]
+
+
 class Check(Base, SensorEntity):
     @property
     def native_value(self):
@@ -96,6 +111,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         [
             *(Reading(entry, m) for m in (*METRICS, "grid")),
             *(Reading(entry, m, p) for m in METRICS for p in PERIODS),
+            *(Reading(entry, m, "today") for m in METRICS),
+            *(Cost(entry, m, p) for m in COSTS for p in PERIODS),
             *(Check(entry, m, "sensor") for m in entry.runtime_data.check),
         ]
     )

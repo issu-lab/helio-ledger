@@ -1,4 +1,4 @@
-"""Portable CSV version 1. No HA or producer dependencies."""
+"""Portable CSV versions 1 and 2. No HA or producer dependencies."""
 
 import csv
 import io
@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import datetime
 
 from .model import METRICS, ORIGINS, add, duration, following, key, start
+from .pricing import RATES, rate
 
 HEADER = [
     "version",
@@ -19,10 +20,10 @@ HEADER = [
 ]
 
 
-def encode(months, now):
+def encode(months, now, prices=None):
     buf = io.StringIO(newline="")
     writer = csv.writer(buf)
-    writer.writerow(HEADER)
+    writer.writerow(HEADER if prices is None else HEADER + list(RATES))
     for k, row in sorted(months.items()):
         if not row:
             continue
@@ -30,7 +31,7 @@ def encode(months, now):
             v = row.get(m, {})
             writer.writerow(
                 [
-                    1,
+                    1 if prices is None else 2,
                     k,
                     "open" if k == key(now) else "closed",
                     now.isoformat(),
@@ -38,23 +39,33 @@ def encode(months, now):
                     v.get("seconds"),
                     *(v.get("energy", {}).get(o) for o in ORIGINS),
                 ]
+                + ([] if prices is None else [prices.get(k, {}).get(r) for r in RATES])
             )
     return buf.getvalue()
 
 
-def decode(text, now):
+def decode(text, now, prices=None):
     if len(text) > 2_000_000:
         raise ValueError("CSV too large")
     rows = csv.reader(io.StringIO(text.lstrip("\ufeff")), strict=True)
-    if next(rows, None) != HEADER:
-        raise ValueError("Invalid HelioLedger CSV v1 header")
+    header = next(rows, None)
+    if prices is None:
+        prices = {}
+    v2 = header == HEADER + list(RATES)
+    if not v2 and header != HEADER:
+        raise ValueError("Invalid HelioLedger CSV header")
     seen = set()
     months = {}
     snapshot = None
     for idx, row in enumerate(rows, 2):
-        if len(row) != len(HEADER):
+        if len(row) != len(header):
             raise ValueError(f"Incorrect width at row {idx}")
         version, k, status, stamp, m, seconds, *values = row
+        if v2:
+            pair = {r: rate(v) for r, v in zip(RATES, values[-2:]) if v}
+            if prices.setdefault(k, pair) != pair:
+                raise ValueError("Inconsistent monthly prices")
+            values = values[:-2]
         dt = datetime.fromisoformat(stamp)
         if (
             dt.utcoffset() is None
@@ -65,7 +76,7 @@ def decode(text, now):
         snapshot = stamp
         local = dt.astimezone(now.tzinfo)
         if (
-            version != "1"
+            version != ("2" if v2 else "1")
             or not ("1970-01" <= k <= "9998-12")
             or key(start(k, now.tzinfo)) != k
             or k > key(local)
@@ -81,7 +92,9 @@ def decode(text, now):
         sec = float(seconds) if seconds else None
         if any(not math.isfinite(v) or v < 0 or v > 1e12 for v in energy.values()):
             raise ValueError("Invalid energy")
-        if sec is not None and (not energy or not 0 < sec <= duration(k, local) + 0.01):
+        if sec is not None and (
+            not energy or not 0 <= sec <= duration(k, local) + 0.01
+        ):
             raise ValueError("Invalid coverage")
         if energy:
             add(record, m, energy, sec)
@@ -96,7 +109,8 @@ def decode(text, now):
 
 def plan(state, text, now, closed_only=False):
     """Allow one disjoint prefix before native accounting began. Never add overlapping totals."""
-    incoming, snap = decode(text, now)
+    prices = {}
+    incoming, snap = decode(text, now, prices)
     result = deepcopy(state)
     first = datetime.fromisoformat(state["since"]).astimezone(now.tzinfo)
     changes = []
@@ -104,6 +118,8 @@ def plan(state, text, now, closed_only=False):
         if closed_only and k == key(snap):
             continue
         if state["months"].get(k) == row:
+            if k in prices and state.get("prices", {}).get(k, {}) != prices[k]:
+                raise ValueError("Conflicting monthly prices")
             continue
         end = min(snap.timestamp(), following(start(k, now.tzinfo)).timestamp())
         if k in state["closed"] or k in state["imported"] or end > first.timestamp():
@@ -111,6 +127,11 @@ def plan(state, text, now, closed_only=False):
         dest = result["months"].setdefault(k, {})
         for m, v in row.items():
             add(dest, m, v["energy"], v["seconds"])
+        if k in prices:
+            if k == key(now):
+                result.setdefault("rates", {}).update(prices[k])
+                prices[k] = dict(result["rates"])
+            result.setdefault("prices", {})[k] = prices[k]
         result["imported"].append(k)
         if k < key(now):
             result["closed"].append(k)

@@ -58,61 +58,126 @@ def add(record, metric, energy, seconds):
         dest["energy"][origin] = dest["energy"].get(origin, 0.0) + val
 
 
-def accumulate(months, previous, current, measured, hours=None):
-    if not previous:
-        return
-    t, p, c = previous
-    now, power, counters = current
+def meter_updates(baselines, readings, now, previous_time, dark):
+    """Keep independent baselines. Missing sources never hide another meter's reset."""
+    results = {}
+    stamp = now.timestamp()
+    for metric, group in readings.items():
+        saved = baselines.setdefault(metric, {})
+        energy = {}
+        covered = True
+        for source, value in group.items():
+            prior = saved.get(source)
+            if value is None:
+                if metric == "production" and dark:
+                    energy.setdefault("estimated", 0.0)
+                else:
+                    covered = False
+                continue
+            if prior and stamp < prior[0]:
+                covered = False
+                continue
+            saved[source] = [stamp, value]
+            if not prior or value < prior[1]:
+                covered = False
+                continue
+            delta = value - prior[1]
+            regular = previous_time == prior[0] and 0 < stamp - prior[0] <= 180
+            if not regular:
+                covered = False
+            origin = "meter" if regular else "reconstructed"
+            if regular or delta:
+                energy[origin] = energy.get(origin, 0.0) + delta
+        if energy:
+            results[metric] = (energy, covered)
+    return results
+
+
+def distribute(months, hours, days, t, now, metric, energy, seconds):
+    """Assign a recovered difference once at read time. Never rewrite a closed period."""
     elapsed = now.timestamp() - t.timestamp()
-    if not 0 < elapsed <= 180:
+    segments = [
+        (months, key(t), key(now), following(start(key(t), t.tzinfo)).timestamp())
+    ]
+    if hours is not None:
+        hour = int(t.timestamp() // 3600)
+        segments.append(
+            (hours, str(hour), str(int(now.timestamp() // 3600)), (hour + 1) * 3600)
+        )
+    if days is not None:
+        midnight = t.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(
+            days=1
+        )
+        segments.append(
+            (days, t.date().isoformat(), now.date().isoformat(), midnight.timestamp())
+        )
+    for store, left, right, boundary in segments:
+        first = min(boundary - t.timestamp(), elapsed)
+        for k, part in ((left, first), (right, elapsed - first)):
+            if part > 0:
+                add(
+                    store.setdefault(k, {}),
+                    metric,
+                    {o: a * part / elapsed for o, a in energy.items()},
+                    seconds * part / elapsed,
+                )
+
+
+def accumulate(
+    months,
+    previous,
+    current,
+    measured,
+    hours=None,
+    days=None,
+    baselines=None,
+    dark=False,
+):
+    now, power, counters = current
+    t, p, old = previous if previous else (now, {}, {})
+    elapsed = now.timestamp() - t.timestamp()
+    if elapsed < 0:
         return
-    for metric in METRICS:
-        if metric in counters:
-            old, new = c[metric], counters[metric]
-            if (
-                metric == "production"
-                and old is None
-                and new is None
-                and p[metric] == 0
-                and power[metric] == 0
+    if baselines is None:
+        # Legacy single-counter callers without a persisted baseline.
+        counters = {m: {m: v} for m, v in counters.items()}
+        baselines = {
+            m: {m: [t.timestamp(), v]} for m, v in old.items() if v is not None
+        }
+        dark = power.get("production") == 0 and p.get("production") == 0
+    updates = meter_updates(
+        baselines, counters, now, t.timestamp() if previous else None, dark
+    )
+    for metric, (energy, covered) in updates.items():
+        recovered = energy.pop("reconstructed", 0)
+        if recovered:
+            for store, k in (
+                (months, key(now)),
+                (hours, str(int(now.timestamp() // 3600))),
+                (days, now.date().isoformat()),
             ):
-                # Sleeping inverter, zero power at both ends. Never bridge the counter gap.
-                amount, origin = 0.0, "estimated"
-            elif None in (old, new) or new < old:
-                continue
-            else:
-                amount, origin = new - old, "meter"
-        else:
-            if None in (p[metric], power[metric]):
-                continue
-            amount = p[metric] * elapsed / 3600000
-            origin = (
-                "power"
-                if metric in METRICS[:2]
-                else "derived"
-                if measured
-                else "estimated"
-            )
-        if not isfinite(amount) or amount < 0:
-            continue
-        segments = [
-            (months, key(t), key(now), following(start(key(t), t.tzinfo)).timestamp())
-        ]
-        if hours is not None:
-            hour = int(t.timestamp() // 3600)
-            segments.append(
-                (hours, str(hour), str(int(now.timestamp() // 3600)), (hour + 1) * 3600)
-            )
-        for store, left, right, boundary in segments:
-            first = min(boundary - t.timestamp(), elapsed)
-            for k, seconds in ((left, first), (right, elapsed - first)):
-                if seconds > 0:
+                if store is not None:
                     add(
                         store.setdefault(k, {}),
                         metric,
-                        {origin: amount * seconds / elapsed},
-                        seconds,
+                        {"reconstructed": recovered},
+                        0.0,
                     )
+        if energy and 0 < elapsed <= 180:
+            distribute(
+                months, hours, days, t, now, metric, energy, elapsed if covered else 0.0
+            )
+    if not 0 < elapsed <= 180:
+        return
+    for metric in METRICS:
+        if metric in counters or None in (p[metric], power[metric]):
+            continue
+        amount = p[metric] * elapsed / 3600000
+        origin = (
+            "power" if metric in METRICS[:2] else "derived" if measured else "estimated"
+        )
+        if isfinite(amount) and amount >= 0:
+            distribute(months, hours, days, t, now, metric, {origin: amount}, elapsed)
 
 
 def total(record, m):

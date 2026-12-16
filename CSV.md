@@ -1,4 +1,8 @@
-# HelioLedger CSV v1
+# HelioLedger CSV v2 and v1 compatibility
+
+HelioLedger 0.2 exports version 2. Append two columns named `purchase_price,export_price` to the v1 header below and use version 2 on every row. Each month must repeat the same two EUR/kWh prices on all five rows. Use a blank for an unknown price and 0 for an explicit zero price. A recovered meter difference may have zero covered seconds. Importing an open v2 month also restores its supplied prices as current device settings. Closed months retain their individual rates.
+
+The v1 example below is still accepted, including snapshots from Energy Balance. Closed v1 months have no tariff history and remain unpriced. The active device rates apply to a continued open v1 month. Neither version carries individual meter baselines or daily totals.
 
 Use UTF-8, commas and decimal points. The maximum upload size is 2 MB. Include the exact header and five rows per month. Each origin column is an amount in kWh for that metric. Their sum is the total. Blank means missing. A measured zero must be numeric.
 

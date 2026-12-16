@@ -2,7 +2,7 @@
 
 Local Home Assistant integration for solar energy accounting. Track electricity used at home, solar production, direct self-consumption, grid imports and exports. Keep independent histories for several installations. The integration reads sensors and never controls loads.
 
-[Example HTML email](examples/email.html) · [Standard notification](examples/notification.txt) · [CSV format](CSV.md)
+[Monthly email](examples/email.html) · [Annual email](examples/email-annual.html) · [Standard notification](examples/notification.txt) · [CSV format](CSV.md)
 
 ## Setup
 
@@ -15,13 +15,32 @@ This is a local development build for Home Assistant 2026.12. Copy the complete 
 
 The model assumes solar is the only local generation and export source. Batteries and vehicle-to-grid operation require different accounting and are outside this version.
 
+## Tariffs and economic balance
+
+Open the HelioLedger device and set **Purchase price** and **Export price** independently. The two number entities accept 0–100 EUR/kWh with up to six decimal places. They start unset. Zero explicitly means free energy or no export compensation. No prices or totals are read from Energy Report. The test report uses fictional rates when neither price is set.
+
+A price change recalculates the entire current calendar month and carries forward until changed. Earlier months keep their rates, even if the notification is still pending. Monetary amounts are rounded to cents each month. Annual totals sum those monthly amounts. An annual financial total is unavailable when any recorded month lacks an input it needs. Months without any readings are omitted and the report flags incomplete history. These estimates apply only to the recorded energy. They exclude fixed fees and other bill components.
+
+| Monthly figure | Calculation |
+|---|---|
+| Cost without solar | Consumption × purchase price |
+| Equivalent solar value | Generation × purchase price |
+| Savings | Direct self-consumption × purchase price |
+| Grid cost | Imports × purchase price |
+| Equivalent export value | Exports × purchase price |
+| Estimated revenue | Exports × export price |
+| Solar benefit | Savings + estimated revenue |
+| Net energy cost | Grid cost − estimated revenue |
+
+Only revenue offsets purchases. A negative net means estimated revenue exceeded the energy purchase cost. Missing tariffs or energy readings remain unknown. Both the text notification and HTML report show the monthly valuation. The December email includes a breakdown for the reporting year.
+
 ## Measurements and quality
 
-Each device exposes six power sensors, five energy totals for each of this month, last month and this year, two month-to-date percentages and two signed reconciliation gaps in kWh. Entity IDs start with `sensor.helio_ledger_`. Stored identifiers use the config entry ID, independent of the display name.
+Each device exposes six power sensors, five aggregated energy totals for today, this month, last month and this year, eight monetary amounts for this month, last month and this year, two month-to-date percentages and two signed reconciliation gaps in kWh. Entity IDs start with `sensor.helio_ledger_`. Stored identifiers use the config entry ID, independent of the display name.
 
 Without a grid meter, net power equals load minus solar. Direct self-consumption equals solar minus exports, floored at zero. Self-consumption rate divides this value by production. Self-sufficiency divides it by consumption. The two gaps compare consumption with self-consumption plus imports and production with self-consumption plus exports. Mixed sources can disagree. Gaps are diagnostic and never change recorded amounts.
 
-Samples run on source changes and every 30 seconds. Intervals above 180 seconds, counter resets and missing samples leave gaps. An unavailable inverter below the horizon contributes zero solar power. Missing daytime solar stays unknown. Counter increments are prorated at elapsed-time boundaries. A non-updating sensor that still reports a valid number can appear covered. Coverage measures usable intervals, not meter accuracy.
+Samples run on source changes and every 30 seconds. Power-only intervals longer than 180 seconds and missing samples leave gaps. Each configured cumulative meter has its own persistent baseline. A decrease resets that meter's baseline without subtracting previously recorded energy. Other meters continue contributing independently. Only the aggregate is exposed. An unavailable inverter below the horizon contributes zero solar power. Missing daytime solar stays unknown. Regular counter increments are prorated at period boundaries. When cumulative readings resume after missing data or a restart, a positive difference is credited once at the first valid reading and marked reconstructed. It does not create fictitious covered time. A gap across midnight or month end can shift recovered energy to the new period. Direct self-consumption and estimated grid flows cannot be recovered from consumption and production totals alone. The inverter can go offline at night without losing the day's stored production. Daily totals restart at local midnight and are not reconstructed from monthly imports. Use lifetime meters with stable identifiers and avoid switching devices behind the same entity ID. A non-updating sensor that still reports a valid number can appear covered. Coverage measures usable intervals, not meter accuracy.
 
 Energy attributes include coverage and contributions by origin. Ratios and comparisons require at least 99.5% known coverage for their inputs. Ratios also require a positive denominator and plausible values. Reports flag reconciliation gaps exceeding both 0.1 kWh and 2% when all five monthly totals have sufficient coverage.
 
@@ -31,9 +50,10 @@ The first minute check after 09:00 local time on day one closes the previous mon
 
 - Standard delivery calls `notify.send_message` with compact text.
 - Email calls `smtp.send_message` with the same text and responsive HTML. SMTP recipients share one call. An unavailable recipient can prevent the group email. No SMTP credentials are stored here.
-- The HTML includes all five flows, coverage, changes versus last month and the same month last year, ratios, monthly bars, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage. December reports retain the outgoing year's history.
+- From January to November the short email highlights estimated net cost, solar benefit and the five aggregate flows. It includes a one-line year-to-date summary. Unavailable amounts appear as dashes.
+- December closes on January 1 with a single combined December and annual email. It adds coverage, changes versus last month and the same month last year, monthly bars, energy and financial tables, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage.
 - Failure on one channel leaves a persistent Home Assistant notification and does not suppress the other channel. A successful service call cannot guarantee inbox delivery. Closure is saved before dispatch. Interrupted or failed sends require manual resend to avoid automatic duplicates.
-- Device buttons export a CSV snapshot, send a test or resend the latest closed report, including imported months. Resend uses all configured channels.
+- Device buttons export a CSV snapshot, send a test or resend the latest closed report, including imported months. **Resend latest closed report** is available once the device has a closed month and a destination. It renders from the saved energy and monthly rates and sends to all currently configured channels without changing the ledger. **Send test monthly report** is available before the first close and always uses the compact layout.
 
 ## Storage and recovery
 

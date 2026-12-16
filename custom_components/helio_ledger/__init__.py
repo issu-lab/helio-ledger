@@ -33,10 +33,11 @@ from .model import (
     key,
     start,
 )
+from .pricing import money, rate, summary
 from .report import demo, render
 
 DOMAIN = "helio_ledger"
-PLATFORMS = (Platform.SENSOR, Platform.BUTTON)
+PLATFORMS = (Platform.SENSOR, Platform.BUTTON, Platform.NUMBER)
 POWER = {"W": 1, "kW": 1000, "MW": 1000000}
 ENERGY = {"Wh": 0.001, "kWh": 1, "MWh": 1000}
 
@@ -72,6 +73,18 @@ class Ledger:
             "imported": [],
         }
         self.state.setdefault("hours", {})
+        self.state.setdefault("days", {})
+        self.state.setdefault("prices", {})
+        self.state.setdefault("rates", {})
+        self.state.setdefault("meters", {})
+        # Retire removed sources so re-adding them never counts the intervening period.
+        for m, group in self.state["meters"].items():
+            active = self.config.get(m + "_energy", [])
+            self.state["meters"][m] = {
+                eid: b
+                for eid, b in group.items()
+                if eid in (active if isinstance(active, list) else [active])
+            }
         ids = {"sun.sun"}
         for k, v in self.config.items():
             if k.endswith(("_power", "_energy")):
@@ -123,10 +136,14 @@ class Ledger:
             bool(cfg.get("grid_power")),
         )
         counters = {
-            m: self.read(cfg[m + "_energy"], ENERGY)
+            m: {
+                eid: self.read(eid, ENERGY)
+                for eid in (sources if isinstance(sources, list) else [sources])
+            }
             for m in METRICS
-            if cfg.get(m + "_energy")
+            if (sources := cfg.get(m + "_energy"))
         }
+        self.state["prices"].setdefault(key(now), dict(self.state["rates"]))
         current = (now, self.power, counters)
         accumulate(
             self.state["months"],
@@ -134,7 +151,13 @@ class Ledger:
             current,
             bool(cfg.get("grid_power")),
             self.state["hours"],
+            self.state["days"],
+            self.state["meters"],
+            self.hass.states.is_state("sun.sun", "below_horizon")
+            and self.power["production"] == 0,
         )
+        today = now.date().isoformat()
+        self.state["days"] = {today: self.state["days"].get(today, {})}
         self.previous = current
         self.publish(now)
 
@@ -151,8 +174,28 @@ class Ledger:
                 now.timestamp() - start(k[:4] + "-01", now.tzinfo).timestamp(),
             ),
         }
+        self.periods["today"] = (
+            self.state["days"].get(now.date().isoformat(), {}),
+            now.timestamp()
+            - now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp(),
+        )
+        prices = self.state["prices"]
+        _, ytd = summary(months, prices, k)
+        self.costs = {
+            "this_month": money(months.get(k, {}), prices.get(k, {})),
+            "last_month": money(months.get(prev, {}), prices.get(prev, {})),
+            "this_year": ytd,
+        }
         self.check = diagnostics(*self.periods["this_month"])
         async_dispatcher_send(self.hass, self.signal)
+
+    async def set_rate(self, field, value):
+        async with self.lock:
+            now = dt_util.now()
+            self.state["rates"][field] = rate(value)
+            self.state["prices"][key(now)] = dict(self.state["rates"])
+            self.publish(now)
+            await self.save()
 
     async def save(self):
         await self.store.async_save(deepcopy(self.state))
@@ -167,7 +210,9 @@ class Ledger:
         if not months:
             raise HomeAssistantError("No energy recorded")
         path = self.folder / f"helio-ledger-{selected or 'snapshot'}.csv"
-        await self.hass.async_add_executor_job(write_file, path, encode(months, now))
+        await self.hass.async_add_executor_job(
+            write_file, path, encode(months, now, self.state["prices"])
+        )
 
     async def apply(self, text, closed_only):
         async with self.lock:
@@ -194,7 +239,7 @@ class Ledger:
         now = dt_util.now()
         lang = self.hass.config.language
         if test:
-            report = demo(self.entry.title, now, lang)
+            report = demo(self.entry.title, now, lang, self.state["rates"])
         else:
             if not self.state["closed"]:
                 raise HomeAssistantError("No closed months")
@@ -204,6 +249,7 @@ class Ledger:
                 self.state["months"],
                 now,
                 lang,
+                prices=self.state["prices"],
             )
         errors = await deliver(self.hass, self.config, report, self.entry.entry_id)
         if errors:
@@ -234,6 +280,7 @@ class Ledger:
             self.state["months"],
             dt_util.now(),
             self.hass.config.language,
+            prices=self.state["prices"],
         )
         await self.hass.async_add_executor_job(
             write_file, self.folder / f"helio-ledger-{k}.html", report["html"]

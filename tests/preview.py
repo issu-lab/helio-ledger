@@ -25,7 +25,7 @@ for n, (house, pv, own) in enumerate(
         (610, 710, 440),
         (450, 540, 300),
         (448, 392, 230),
-        (485, 320, 215),
+        (1230, 570, 340),
         (510, 235, 180),
     ]
 ):
@@ -39,10 +39,19 @@ for n, (house, pv, own) in enumerate(
             zip(METRICS, (house, pv, own, house - own, pv - own))
         )
     }
-report = render("Casa demo", "2026-12", months, now, "it", test=True)
 out = root / "examples"
 out.mkdir(exist_ok=True)
-(out / "email.html").write_text(report["html"] + "\n")
-(out / "notification.txt").write_text(
-    report["title"] + "\n\n" + report["message"] + "\n"
-)
+for k, suffix in [("2026-11", ""), ("2026-12", "-annual")]:
+    report = render(
+        "Casa demo",
+        k,
+        months,
+        now,
+        "it",
+        test=True,
+        prices={j: {"purchase_price": 0.24, "export_price": 0.10} for j in months},
+    )
+    (out / f"email{suffix}.html").write_text(report["html"] + "\n")
+    (out / f"notification{suffix}.txt").write_text(
+        report["title"] + "\n\n" + report["message"] + "\n"
+    )

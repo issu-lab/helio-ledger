@@ -57,7 +57,7 @@
       "init": {
         "title": "Importa storico",
         "data": {
-          "file": "HelioLedger CSV v1",
+          "file": "HelioLedger CSV v1 / v2",
           "closed_only": "Solo mesi chiusi"
         }
       },
@@ -154,6 +154,93 @@
       },
       "self_sufficiency_percent": {
         "name": "Autosufficienza · mese corrente"
+      },
+      "consumption_today": {
+        "name": "Consumo · oggi"
+      },
+      "production_today": {
+        "name": "Produzione FV · oggi"
+      },
+      "self_consumption_today": {
+        "name": "Autoconsumo · oggi"
+      },
+      "grid_import_today": {
+        "name": "Prelievo · oggi"
+      },
+      "grid_export_today": {
+        "name": "Immissione · oggi"
+      },
+      "consumption_value_this_month": {
+        "name": "Costo teorico senza FV · mese corrente"
+      },
+      "consumption_value_last_month": {
+        "name": "Costo teorico senza FV · mese precedente"
+      },
+      "consumption_value_this_year": {
+        "name": "Costo teorico senza FV · anno corrente"
+      },
+      "production_value_this_month": {
+        "name": "Valore equivalente FV · mese corrente"
+      },
+      "production_value_last_month": {
+        "name": "Valore equivalente FV · mese precedente"
+      },
+      "production_value_this_year": {
+        "name": "Valore equivalente FV · anno corrente"
+      },
+      "savings_this_month": {
+        "name": "Risparmio autoconsumo · mese corrente"
+      },
+      "savings_last_month": {
+        "name": "Risparmio autoconsumo · mese precedente"
+      },
+      "savings_this_year": {
+        "name": "Risparmio autoconsumo · anno corrente"
+      },
+      "import_cost_this_month": {
+        "name": "Spesa prelievo · mese corrente"
+      },
+      "import_cost_last_month": {
+        "name": "Spesa prelievo · mese precedente"
+      },
+      "import_cost_this_year": {
+        "name": "Spesa prelievo · anno corrente"
+      },
+      "export_equivalent_this_month": {
+        "name": "Immissione a prezzo di acquisto · mese corrente"
+      },
+      "export_equivalent_last_month": {
+        "name": "Immissione a prezzo di acquisto · mese precedente"
+      },
+      "export_equivalent_this_year": {
+        "name": "Immissione a prezzo di acquisto · anno corrente"
+      },
+      "export_revenue_this_month": {
+        "name": "Ricavo stimato immissione · mese corrente"
+      },
+      "export_revenue_last_month": {
+        "name": "Ricavo stimato immissione · mese precedente"
+      },
+      "export_revenue_this_year": {
+        "name": "Ricavo stimato immissione · anno corrente"
+      },
+      "benefit_this_month": {
+        "name": "Beneficio FV · mese corrente"
+      },
+      "benefit_last_month": {
+        "name": "Beneficio FV · mese precedente"
+      },
+      "benefit_this_year": {
+        "name": "Beneficio FV · anno corrente"
+      },
+      "net_cost_this_month": {
+        "name": "Costo netto stimato · mese corrente"
+      },
+      "net_cost_last_month": {
+        "name": "Costo netto stimato · mese precedente"
+      },
+      "net_cost_this_year": {
+        "name": "Costo netto stimato · anno corrente"
       }
     },
     "button": {
@@ -161,10 +248,18 @@
         "name": "Esporta storico CSV"
       },
       "resend": {
-        "name": "Invia ultimo report chiuso"
+        "name": "Reinvia ultimo report"
       },
       "test": {
-        "name": "Invia notifica di prova"
+        "name": "Invia report mensile di prova"
+      }
+    },
+    "number": {
+      "purchase_price": {
+        "name": "Prezzo di acquisto"
+      },
+      "export_price": {
+        "name": "Prezzo di vendita"
       }
     }
   }
