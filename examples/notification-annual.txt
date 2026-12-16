@@ -2,18 +2,24 @@
 
 ☀️ [TEST] HELIOLEDGER · Casa demo
 📅 12/2026
+Risparmio da autoconsumo · 43,20 €
+Consumo in bolletta · 330,00 kWh — 79,20 €
+Autoconsumo · 180,00 kWh — 43,20 €
+Senza fotovoltaico · 510,00 kWh — 122,40 €
+Immissione in rete · 55,00 kWh — 5,50 €
+Risparmio + ricavo · 48,70 €
 Costo netto stimato 73,70 €
-Prelievo 79,20 € − ricavo da immissione 5,50 €
-Beneficio fotovoltaico · 48,70 €
-Autoconsumo 43,20 € + vendita 5,50 €
-2026 · Costo netto stimato 470,02 €
-🔵 Consumo: 510,00 kWh · 122,40 € teorici
-🟡 Produzione FV: 235,00 kWh · 56,40 € equivalenti
-🟢 Autoconsumo: 180,00 kWh · 43,20 € risparmiati
-🔴 Prelievo: 330,00 kWh · 79,20 € di spesa stimata
-🟣 Immissione: 55,00 kWh · 13,20 € equivalenti
+Consuntivo 2026
+Risparmio da autoconsumo · 801,60 €
+Consumo in bolletta · 3078,00 kWh — 738,72 €
+Autoconsumo · 3340,00 kWh — 801,60 €
+Senza fotovoltaico · 6418,00 kWh — 1540,32 €
+Immissione in rete · 2687,00 kWh — 268,70 €
+Risparmio + ricavo · 1070,30 €
+Costo netto stimato 470,02 €
+Produzione FV 12/2026 · 235,00 kWh
 Acquisto 0,24 €/kWh · Vendita 0,10 €/kWh
-Stima della sola energia. Esclusi costi fissi e altre voci di bolletta.
+Solo energia, esclusi costi fissi. Esclusi costi fissi e altre voci di bolletta.
 Quota autoconsumata 76,60% · Autosufficienza 35,29%
 ↔️ Consumo sul mese precedente -58,5%
 📈 Progressivo 2026 · Casa 6418,00 · FV 6027,00 kWh

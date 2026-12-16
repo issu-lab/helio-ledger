@@ -42,7 +42,7 @@ A price change recalculates the entire current calendar month and carries forwar
 | Solar benefit | Savings + estimated revenue |
 | Net energy cost | Grid cost − estimated revenue |
 
-Only revenue offsets purchases. A negative net means estimated revenue exceeded the energy purchase cost. Missing tariffs or energy readings remain unknown. Both notifications lead with monthly net cost or net earnings, the grid calculation and any coverage warning. Solar benefit combines avoided purchases with export revenue and is shown separately. The December email includes a breakdown for the reporting year.
+Only revenue offsets purchases. A negative net means estimated revenue exceeded the energy purchase cost. Missing tariffs or energy readings remain unknown. Both notifications lead with estimated savings from self-consumption and any flow coverage warning. Each summary pairs kWh with grid purchase cost, avoided purchases, hypothetical cost without solar and actual export tariff valuation. Solar benefit combines avoided purchases with export revenue and is shown separately. The December email includes a breakdown for the reporting year.
 
 ## Measurements and quality
 
@@ -61,7 +61,7 @@ The first minute check after 09:00 local time on day one closes the previous mon
 - Standard delivery calls `notify.send_message` with compact text.
 - Email calls `smtp.send_message` with the same text and responsive HTML. SMTP recipients share one call. An unavailable recipient can prevent the group email. No SMTP credentials are stored here.
 - From January to November the short email highlights estimated net cost, solar benefit and the five aggregate flows. A compact consumption chart covers January through the selected month, followed by the recorded total and average over available months. The standard message lists up to three prior months. When exchange data is incomplete, check the coverage beside the cost figures before using them as monthly estimates. Unavailable amounts appear as dashes.
-- December closes on January 1 with a single combined December and annual email. It adds coverage, changes versus last month and the same month last year, monthly bars, energy and financial tables, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage.
+- December closes on January 1 with a single combined December and annual email. Both channels repeat the four-row summary for the previous year using each month’s own rates. The email adds coverage, changes versus last month and the same month last year, monthly bars, energy and financial tables, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage.
 - Failure on one channel leaves a persistent Home Assistant notification and does not suppress the other channel. A successful service call cannot guarantee inbox delivery. Closure is saved before dispatch. Interrupted or failed sends require manual resend to avoid automatic duplicates.
 - Device buttons export a CSV snapshot, send a test or resend the latest closed report, including imported months. **Resend latest closed report** is available once the device has a closed month and a destination. It renders from the saved energy and monthly rates and sends to all currently configured channels without changing the ledger. **Send test monthly report** is available before the first close and always uses the compact layout.
 

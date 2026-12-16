@@ -188,7 +188,9 @@ class Tests(unittest.TestCase):
         msg = render(
             "Demo", "2026-12", {"2026-12": row}, NOW, "it", prices={"2026-12": prices}
         )
-        for v in ("55,20 €", "23,00 €", "190,60 €"):
+        self.assertIn("55,20 €", msg["html"])
+        self.assertIn("Immissione in rete · 230,00 kWh — 23,00 €", msg["message"])
+        for v in ("81,60 €", "23,00 €", "190,60 €"):
             self.assertIn(v, msg["message"])
             self.assertIn(v, msg["html"])
 
@@ -227,15 +229,31 @@ class Tests(unittest.TestCase):
         result = render("Site", k, rows, NOW, "it", prices=rates)
         for part in ("message", "html"):
             text = result[part]
-            self.assertLess(text.index("53,80 €"), text.index("50,00%"))
-            self.assertLess(text.index("61,40 €"), text.index("480,00"))
-            self.assertIn("Prelievo 64,80 € − ricavo da immissione 11,00 €", text)
+            self.assertLess(text.index("50,40 €"), text.index("50,00%"))
+            self.assertLess(text.index("Consumo in bolletta"), text.index("480,00"))
+            self.assertIn("61,40 €", text)
+            self.assertIn("53,80 €", text)
         rates[k]["export_price"] = 1
         credit = render("Site", k, rows, NOW, "it", prices=rates)
         self.assertIn("Ricavo netto stimato 45,20 €", credit["message"])
         del rates[k]["export_price"]
         unknown = render("Site", k, rows, NOW, "it", prices=rates)
         self.assertIn("Costo netto stimato Non disponibile", unknown["message"])
+
+    def test_new_year_summary(self):
+        rows = {k: record(k) for k in ("2026-11", "2026-12", "2027-01")}
+        rates = {k: dict(purchase_price=0.24, export_price=0.10) for k in rows}
+        rates["2026-11"]["purchase_price"] = 0.20
+        result = render("Site", "2026-12", rows, NOW, "it", prices=rates)
+        for part in ("message", "html"):
+            text = result[part]
+            self.assertEqual(text.count("Consumo in bolletta"), 2)
+            self.assertIn("Anno parziale", text)
+            self.assertIn("92,40 €", text)
+            self.assertIn("211,20 €", text)
+        self.assertIn("Immissione in rete · 220,00 kWh — 22,00 €", result["message"])
+        self.assertIn('alt="iSSU Lab"', result["html"])
+        self.assertNotIn("<img", result["message"])
 
     def test_fill_closed_prices(self):
         state = dict(
