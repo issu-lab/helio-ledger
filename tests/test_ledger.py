@@ -214,4 +214,41 @@ class Tests(unittest.TestCase):
         self.assertNotIn("Σ", monthly["html"])
         self.assertIn("Costo netto stimato", monthly["html"])
         self.assertIn("Σ", annual["html"])
-        self.assertLess(len(monthly["html"]), len(annual["html"]) / 2)
+        self.assertIn("Andamento consumi", monthly["html"])
+        self.assertIn("Media mensile", monthly["html"])
+        self.assertNotIn("Progressivo 2026 · €", monthly["html"])
+        self.assertIn("Progressivo 2026 · €", annual["html"])
+
+    def test_fill_closed_prices(self):
+        state = dict(
+            since=NOW.isoformat(), months={}, closed=[], imported=[], prices={}
+        )
+        original = {"2026-11": record("2026-11"), "2026-12": record("2026-12")}
+        text = encode(original, NOW)
+        defaults = {"purchase_price": 0.24, "export_price": 0.1}
+        imported, _ = plan(state, text, NOW, True)
+        imported["prices"]["2026-11"] = {"export_price": 0}
+        fixed, changes = plan(imported, text, NOW, True, defaults)
+        self.assertEqual(changes, list(original))
+        self.assertEqual(
+            fixed["prices"]["2026-11"], dict(purchase_price=0.24, export_price=0)
+        )
+        self.assertEqual(fixed["prices"]["2026-12"], defaults)
+        for k in ("months", "closed", "imported"):
+            self.assertEqual(fixed[k], imported[k])
+        self.assertFalse(plan(fixed, text, NOW, True, defaults)[1])
+        with self.assertRaises(ValueError):
+            plan(fixed, text.replace("480", "490", 1), NOW, True, defaults)
+
+    def test_csv_prices_over_defaults(self):
+        state = dict(
+            since=NOW.isoformat(), months={}, closed=[], imported=[], prices={}
+        )
+        k = "2026-11"
+        text = encode({k: record(k)}, NOW, {k: {"purchase_price": 0.42}})
+        out, _ = plan(
+            state, text, NOW, True, {"purchase_price": 0.24, "export_price": 0}
+        )
+        self.assertEqual(out["prices"][k], dict(purchase_price=0.42, export_price=0))
+        with self.assertRaises(ValueError):
+            plan(state, text, NOW, True, {"export_price": -1})

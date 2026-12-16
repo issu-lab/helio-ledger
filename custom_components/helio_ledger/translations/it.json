@@ -58,12 +58,15 @@
         "title": "Importa storico",
         "data": {
           "file": "HelioLedger CSV v1 / v2",
-          "closed_only": "Solo mesi chiusi"
-        }
+          "closed_only": "Solo mesi chiusi",
+          "purchase_price": "Acquisto se mancante",
+          "export_price": "Vendita se mancante"
+        },
+        "description": "Tariffe facoltative per i prezzi assenti. Puoi ricaricare lo stesso CSV per completare i mesi chiusi senza sommare di nuovo i kWh. Zero indica un prezzo nullo."
       },
       "confirm": {
         "title": "Conferma importazione",
-        "description": "Impianto {name}. Mesi da importare senza notifiche — {months}",
+        "description": "Impianto {name}. Mesi interessati — {months}. Mesi già presenti con sole tariffe da completare — {filled}. Prezzi mancanti in €/kWh — acquisto {purchase}, vendita {sale}. Nessuna notifica.",
         "data": {
           "confirm": "Conferma"
         }

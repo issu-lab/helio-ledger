@@ -16,6 +16,52 @@ from .model import (
 from .pricing import COSTS, money, summary
 
 
+def trend(keys, months, names, fmt, tr):
+    """Compact consumption history using the same green-to-violet scale as Energy Report."""
+    values = [
+        (names[int(j[-2:]) - 1], total(months.get(j, {}), "consumption")) for j in keys
+    ]
+    valid = [v for _, v in values if v is not None]
+    if not valid:
+        return "", ""
+    low, high = min(valid), max(valid)
+    stops = ((30, 147, 84), (229, 176, 39), (224, 67, 80), (155, 0, 159))
+
+    def color(v):
+        scale = 3 * (v - low) / (high - low) if high > low else 0
+        i = min(2, int(scale))
+        return "#" + "".join(
+            f"{round(a + (b - a) * (scale - i)):02x}"
+            for a, b in zip(stops[i], stops[i + 1])
+        )
+
+    bars = []
+    for label, v in values:
+        bar = (
+            ""
+            if v is None
+            else f'<div style="background:{color(v)};height:8px;width:{100 * v / (high or 1):.2f}%;border-radius:8px"></div>'
+        )
+        bars.append(f"""<tr><td width="32" style="padding:4px 0">{label}</td>
+        <td><div style="height:8px;background:#eee9f2;border-radius:8px">{bar}</div></td>
+        <td width="68" align="right">{fmt(v)}</td></tr>""")
+    summary = tr("Totale", "Total"), tr("Media mensile", "Monthly average")
+    cells = "".join(
+        f'<td width="50%" style="padding:10px;font-size:12px;color:#62586c">{label}<br><b style="color:#332048;font-size:15px">{fmt(v)} kWh</b></td>'
+        for label, v in zip(summary, (sum(valid), sum(valid) / len(valid)))
+    )
+    html = f"""<h2 style="font-size:16px;margin:18px 0 4px">{tr("Andamento consumi", "Consumption trend")} · {keys[-1][:4]}</h2>
+    <div style="color:#756e7c;font-size:12px">{tr("Valori mensili in kWh", "Monthly values in kWh")}</div>
+    <table role="presentation" width="100%" cellspacing="0" style="color:#514a59;font-size:12px;margin:7px 0">{"".join(bars)}</table>
+    <table role="presentation" width="100%" style="background:#f5f1f8;border-radius:12px"><tr>{cells}</tr></table>"""
+    prior = " · ".join(f"{name} {fmt(v)}" for name, v in values[:-1][-3:])
+    return html, (
+        tr("Consumi precedenti", "Prior consumption") + " (kWh) · " + prior
+        if prior
+        else ""
+    )
+
+
 def render(name, k, months, now, language, test=False, prices=None, compact=False):
     it = language.startswith("it")
 
@@ -173,7 +219,22 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     q = [quality(k, m) for m in METRICS]
     if None not in q:
         lines.append(tr("Copertura minima ", "Minimum coverage ") + fmt(min(q)) + "%")
+    names = tr(
+        "Gen Feb Mar Apr Mag Giu Lug Ago Set Ott Nov Dic",
+        "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+    ).split()
     warnings = []
+    flow_coverage = [quality(k, m) for m in METRICS[2:]]
+    limited = any(v is None or v < 99.5 for v in flow_coverage)
+    if limited:
+        coverage_note = tr("Scambi parziali", "Partial flows")
+        if None not in flow_coverage:
+            coverage_note += " · " + fmt(min(flow_coverage)) + "%"
+        coverage_note += " · " + tr(
+            "Netto e beneficio riferiti ai soli dati disponibili",
+            "Net cost and benefit cover recorded flows only",
+        )
+        warnings.append(coverage_note)
     if any(len(prices.get(j, {})) < 2 for j in economic):
         warnings.append(
             tr(
@@ -205,6 +266,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     if warnings:
         lines.append("⚠️ " + " · ".join(warnings))
     if month != "12" or compact:
+        chart, previous_text = trend(keys, months, names, fmt, tr)
         hints = tr(
             ["senza FV", "equivalente", "risparmio", "spesa", "equivalente"],
             ["without solar", "equivalent", "savings", "expense", "equivalent"],
@@ -222,7 +284,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
             f'<td width="50%" style="padding:10px;font-size:12px">{labels_eur[i]}<br><b style="font-size:19px;line-height:1.55">{euro(cost[COSTS[i]])}</b></td>'
             for i in (7, 6)
         )
-        progress = f"{year} · {short[0]} {number(annual, 'consumption')} · {short[1]} {number(annual, 'production')}&nbsp;kWh"
+        progress = f"{labels[1]} {year} · {number(annual, 'production')}&nbsp;kWh"
         change = delta(prev, "consumption")
         comparison = (
             ""
@@ -232,7 +294,6 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
         info = [
             x
             for x in [
-                comparison,
                 progress,
                 rate_text if tariffs else "",
                 tr("Stima della sola energia", "Energy-only estimate")
@@ -241,26 +302,45 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
             ]
             if x
         ]
-        notice = " · ".join(warnings).replace(" (*)", "")
+        notice = " · ".join(warnings[1:] if limited else warnings).replace(" (*)", "")
+        alert = (
+            f'<div style="font-size:12px;color:#914931;margin:6px 0">{coverage_note}</div>'
+            if limited
+            else ""
+        )
+        if None not in q and not limited:
+            info.append(
+                tr("Copertura minima ", "Minimum coverage ") + fmt(min(q)) + "%"
+            )
         html = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
         <body style="margin:0;background:#f8f6fa;font:14px Arial,sans-serif;color:#252232">
-        <div style="max-width:520px;margin:auto;background:white;border-radius:16px;overflow:hidden;overflow-wrap:anywhere">
-        <div style="padding:16px;color:white;background-color:#7130a0;background-image:linear-gradient(125deg,#332048,#7130a0,#b43792)">
-        {marker}HelioLedger · {month}/{year}<br><b style="font-size:21px;line-height:1.6">{escape(name)}</b></div>
+        <div style="max-width:600px;margin:auto;background:white;border-radius:16px;overflow:hidden;overflow-wrap:anywhere">
+        <div style="padding:20px;color:white;background-color:#7130a0;background-image:linear-gradient(125deg,#332048,#7130a0,#b43792)">
+        <table role="presentation" width="100%" style="color:white;font-size:13px"><tr><td>{marker}HelioLedger</td><td align="right">{tr("Report mensile", "Monthly report")} · {month}/{year}</td></tr></table>
+        <div style="font-size:23px;margin-top:14px">{escape(name)}</div></div>
         <div style="padding:12px">
         <table role="presentation" width="100%" style="background:#f5f1f8;color:#582479;border-radius:12px"><tr>{headline if tariffs else ""}</tr></table>
+{alert}
         <table width="100%" cellspacing="0" style="margin:10px 0;font-size:13px;border-collapse:collapse">
         <tr style="font-size:11px;color:#62586c"><th align="left">{tr("Energia", "Energy")}</th><th align="right">kWh</th><th align="right">{tr("Valore", "Value")}</th></tr>
         {"".join(detail)}</table>
         <div style="color:#7130a0;font-size:13px;line-height:1.45"><b>{" · ".join(ratios)}</b></div>
+        <div style="color:#8a347a;font-size:12px">{comparison}</div>
+        {chart}
         <div style="margin-top:8px;border-top:1px solid #ede8f0;padding-top:8px;color:#62586c;font-size:12px;line-height:1.5">{"<br>".join(info)}</div>
-        <div style="color:#914931;font-size:12px;line-height:1.5">{notice}</div></div></div></body></html>"""
+        <div style="color:#914931;font-size:12px;line-height:1.5">{notice}</div></div>
+        <div style="background:#f7f4f8;color:#62586c;font-size:12px;padding:14px;text-align:center">HelioLedger · iSSU Lab</div></div></body></html>"""
         brief = [
-            line
-            for line in lines[2:]
-            if not line.startswith(("↔️", "Copertura minima", "Minimum coverage"))
-            and line not in (estimate, " · ".join(ratios))
+            line for line in lines[2:] if line not in (estimate, " · ".join(ratios))
         ]
+        if previous_text:
+            brief.insert(
+                next(
+                    (i for i, line in enumerate(brief) if line.startswith("📈")),
+                    len(brief),
+                ),
+                previous_text,
+            )
         return dict(
             title=title,
             message="\n".join([f"{marker}☀️ {name} · {month}/{year}", *brief]).replace(
@@ -272,10 +352,6 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     peak = max(
         [1] + [total(months.get(j, {}), m) or 0 for j in keys for m in METRICS[:2]]
     )
-    names = tr(
-        "Gen Feb Mar Apr Mag Giu Lug Ago Set Ott Nov Dic",
-        "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
-    ).split()
     history = []
     for j in keys:
         row = months.get(j, {})

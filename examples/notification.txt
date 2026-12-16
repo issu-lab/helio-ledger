@@ -10,5 +10,8 @@
 Beneficio FV 104,60 €
 Costo netto stimato 190,60 €
 Acquisto 0,24 €/kWh · Vendita 0,10 €/kWh
+↔️ Consumo sul mese precedente +174,6%
+Consumi precedenti (kWh) · Ago 610,00 · Set 450,00 · Ott 448,00
 📈 Progressivo 2026 · Casa 5908,00 · FV 5792,00 kWh
+Copertura minima 99,80%
 ⚠️ Scambi stimati inclusi

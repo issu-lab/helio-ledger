@@ -15,6 +15,7 @@ from homeassistant.util import slugify
 from . import DOMAIN, ENERGY, POWER
 from .archive import plan
 from .delivery import deliver
+from .pricing import RATES
 from .report import demo
 
 
@@ -162,11 +163,20 @@ class ImportFlow(config_entries.OptionsFlow):
                     read_upload, self.hass, user_input["file"]
                 )
                 self.closed = user_input["closed_only"]
-                _, self.changes = plan(
+                self.defaults = {
+                    r: user_input[r] for r in RATES if user_input.get(r) is not None
+                }
+                preview, self.changes = plan(
                     self.config_entry.runtime_data.state,
                     self.text,
                     dt_util.now(),
                     self.closed,
+                    self.defaults,
+                )
+                self.expected = {k: preview["prices"].get(k, {}) for k in self.changes}
+                self.filled = sum(
+                    k in self.config_entry.runtime_data.state["closed"]
+                    for k in self.changes
                 )
             except (OSError, ValueError, OverflowError, csv.Error, KeyError):
                 errors["base"] = "invalid"
@@ -182,6 +192,18 @@ class ImportFlow(config_entries.OptionsFlow):
                         s.FileSelectorConfig(accept=".csv")
                     ),
                     vol.Required("closed_only", default=True): bool,
+                    **{
+                        vol.Optional(r): s.NumberSelector(
+                            s.NumberSelectorConfig(
+                                min=0,
+                                max=100,
+                                step="any",
+                                mode=s.NumberSelectorMode.BOX,
+                                unit_of_measurement="€/kWh",
+                            )
+                        )
+                        for r in RATES
+                    },
                 }
             ),
             errors=errors,
@@ -192,7 +214,9 @@ class ImportFlow(config_entries.OptionsFlow):
             if not user_input["confirm"]:
                 return self.async_abort(reason="cancelled")
             try:
-                await self.config_entry.runtime_data.apply(self.text, self.closed)
+                await self.config_entry.runtime_data.apply(
+                    self.text, self.closed, self.defaults, self.expected
+                )
             except ValueError:
                 return self.async_abort(reason="changed")
             return self.async_create_entry(title="", data={})
@@ -202,5 +226,8 @@ class ImportFlow(config_entries.OptionsFlow):
             description_placeholders={
                 "name": self.config_entry.title,
                 "months": ", ".join(self.changes),
+                "filled": str(self.filled),
+                "purchase": str(self.defaults.get("purchase_price", "—")),
+                "sale": str(self.defaults.get("export_price", "—")),
             },
         )

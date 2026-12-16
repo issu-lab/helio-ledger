@@ -60,7 +60,7 @@ The first minute check after 09:00 local time on day one closes the previous mon
 
 - Standard delivery calls `notify.send_message` with compact text.
 - Email calls `smtp.send_message` with the same text and responsive HTML. SMTP recipients share one call. An unavailable recipient can prevent the group email. No SMTP credentials are stored here.
-- From January to November the short email highlights estimated net cost, solar benefit and the five aggregate flows. It includes a one-line year-to-date summary. Unavailable amounts appear as dashes.
+- From January to November the short email highlights estimated net cost, solar benefit and the five aggregate flows. A compact consumption chart covers January through the selected month, followed by the recorded total and average over available months. The standard message lists up to three prior months. When exchange data is incomplete, check the coverage beside the cost figures before using them as monthly estimates. Unavailable amounts appear as dashes.
 - December closes on January 1 with a single combined December and annual email. It adds coverage, changes versus last month and the same month last year, monthly bars, energy and financial tables, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage.
 - Failure on one channel leaves a persistent Home Assistant notification and does not suppress the other channel. A successful service call cannot guarantee inbox delivery. Closure is saved before dispatch. Interrupted or failed sends require manual resend to avoid automatic duplicates.
 - Device buttons export a CSV snapshot, send a test or resend the latest closed report, including imported months. **Resend latest closed report** is available once the device has a closed month and a destination. It renders from the saved energy and monthly rates and sends to all currently configured channels without changing the ledger. **Send test monthly report** is available before the first close and always uses the compact layout.
@@ -70,6 +70,12 @@ The first minute check after 09:00 local time on day one closes the previous mon
 Back up the complete Home Assistant configuration including hidden storage. Per-entry state is saved every minute and on clean unload. A crash can lose the last unsaved interval. The private directory `/config/helio_ledger/<entry_id>/` contains annual CSVs of closed months, a replaceable snapshot CSV, monthly HTML for local viewing or printing to PDF, and native hourly JSON files grouped by UTC month. The latter preserve source contributions and seconds across repeated local hours. CSV imports do not reconstruct hourly records, entity registry entries or Recorder history. Monitor disk use and preserve exports before deleting a configuration.
 
 To migrate in parallel, take the old snapshot **before adding** the new instance if carrying over the open month. Leave the existing integration, dashboards and automation references unchanged. Import with a preview and compare both sets of sensors over matching intervals. If the new instance is already collecting, use only earlier closed months. CSV import never sends reports. To roll back, disable HelioLedger and retain the old integration.
+
+## Fill missing historical prices
+
+In **Configure**, upload a HelioLedger CSV and optionally enter a fallback purchase price, export price or both. Leave fields blank to keep missing values unknown. Zero is a valid price. The preview identifies existing months receiving prices only. Review the site, months and fallback values before confirming.
+
+To complete an earlier import, reuse its original file with **Closed months only** enabled. Identical closed energy records can receive missing rates without adding any energy. Existing prices take precedence over fallback values. An explicit conflict with a stored price or a difference in closed energy records blocks the batch. Confirmation regenerates affected CSV and HTML files without dispatching messages. Use **Resend latest closed report** for a fresh copy.
 
 ## Development
 

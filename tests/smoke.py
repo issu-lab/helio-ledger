@@ -125,6 +125,24 @@ async def run(temp):
         assert f["step_id"] == "confirm", f
         f = await options.async_configure(f["flow_id"], {"confirm": True})
         assert len(calls) == 2 and older in data.state["closed"]
+        f = await options.async_init(entry.entry_id)
+        upload.files[file_id] = "backfill.csv"
+        await hass.async_add_executor_job(upload.file_dir(file_id).mkdir)
+        await hass.async_add_executor_job(upload.file_path(file_id).write_text, csv)
+        f = await options.async_configure(
+            f["flow_id"],
+            dict(
+                file=file_id, closed_only=True, purchase_price=0.24, export_price=0.10
+            ),
+        )
+        assert (
+            f["step_id"] == "confirm" and f["description_placeholders"]["filled"] == "1"
+        ), f
+        await options.async_configure(f["flow_id"], {"confirm": True})
+        assert data.state["prices"][older] == dict(
+            purchase_price=0.24, export_price=0.1
+        )
+        assert data.state["months"][older] == row(older) and len(calls) == 2
         data.state["months"][prev] = row(prev)
         data.state["prices"][prev] = dict(data.state["rates"])
         with patch(

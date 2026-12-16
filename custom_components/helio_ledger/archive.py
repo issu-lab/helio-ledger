@@ -107,9 +107,10 @@ def decode(text, now, prices=None):
     return months, local
 
 
-def plan(state, text, now, closed_only=False):
+def plan(state, text, now, closed_only=False, defaults=None):
     """Allow one disjoint prefix before native accounting began. Never add overlapping totals."""
     prices = {}
+    defaults = {r: rate(v) for r, v in (defaults or {}).items() if r in RATES}
     incoming, snap = decode(text, now, prices)
     result = deepcopy(state)
     first = datetime.fromisoformat(state["since"]).astimezone(now.tzinfo)
@@ -117,9 +118,18 @@ def plan(state, text, now, closed_only=False):
     for k, row in incoming.items():
         if closed_only and k == key(snap):
             continue
-        if state["months"].get(k) == row:
-            if k in prices and state.get("prices", {}).get(k, {}) != prices[k]:
-                raise ValueError("Conflicting monthly prices")
+        saved = state.get("prices", {}).get(k, {})
+        supplied = prices.get(k, {})
+        if any(saved[r] != v for r, v in supplied.items() if r in saved):
+            raise ValueError(f"Conflicting monthly prices: {k}")
+        identical = state["months"].get(k) == row
+        if identical and k not in state["closed"]:
+            continue
+        merged = defaults | supplied | saved
+        if identical:
+            if merged != saved:
+                result.setdefault("prices", {})[k] = merged
+                changes.append(k)
             continue
         end = min(snap.timestamp(), following(start(k, now.tzinfo)).timestamp())
         if k in state["closed"] or k in state["imported"] or end > first.timestamp():
@@ -127,11 +137,11 @@ def plan(state, text, now, closed_only=False):
         dest = result["months"].setdefault(k, {})
         for m, v in row.items():
             add(dest, m, v["energy"], v["seconds"])
-        if k in prices:
+        if merged:
             if k == key(now):
-                result.setdefault("rates", {}).update(prices[k])
-                prices[k] = dict(result["rates"])
-            result.setdefault("prices", {})[k] = prices[k]
+                merged.update(result.setdefault("rates", {}))
+                result["rates"] = dict(merged)
+            result.setdefault("prices", {})[k] = merged
         result["imported"].append(k)
         if k < key(now):
             result["closed"].append(k)

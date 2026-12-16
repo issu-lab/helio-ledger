@@ -2,7 +2,7 @@
 
 HelioLedger 0.2 exports version 2. Append two columns named `purchase_price,export_price` to the v1 header below and use version 2 on every row. Each month must repeat the same two EUR/kWh prices on all five rows. Use a blank for an unknown price and 0 for an explicit zero price. A recovered meter difference may have zero covered seconds. Importing an open v2 month also restores its supplied prices as current device settings. Closed months retain their individual rates.
 
-The v1 example below is still accepted, including snapshots from Energy Balance. Closed v1 months have no tariff history and remain unpriced. The active device rates apply to a continued open v1 month. Neither version carries individual meter baselines or daily totals.
+The v1 example below is still accepted, including snapshots from Energy Balance. Closed v1 months have no tariff history. Optional fallback prices in the import form can fill either or both missing prices. Blank values remain unknown. The active device rates apply to a continued open v1 month. Neither version carries individual meter baselines or daily totals.
 
 Use UTF-8, commas and decimal points. The maximum upload size is 2 MB. Include the exact header and five rows per month. Each origin column is an amount in kWh for that metric. Their sum is the total. Blank means missing. A measured zero must be numeric.
 
@@ -26,6 +26,6 @@ Use a single ISO timestamp with offset, in the same site time zone. The calendar
 | reconstructed | Reconstructed history |
 | historical | Historical total without detailed provenance |
 
-Choose **Configure**, upload the CSV, review the target and months, then confirm. Closed months only is the default. To continue an open snapshot, uncheck that box. The snapshot must precede the first native sample. A gap between snapshot and startup stays uncovered. No proportional subtraction is attempted. A prior import or an overlapping interval blocks the batch. Identical months are skipped. A previously merged open prefix cannot be added twice. The import checks dates and values again on confirmation.
+Choose **Configure**, upload the CSV, review the target and months, then confirm. Closed months only is the default. To continue an open snapshot, uncheck that box. The snapshot must precede the first native sample. A gap between snapshot and startup stays uncovered. No proportional subtraction is attempted. An overlapping interval or a different record for a previously imported month blocks the batch. Identical closed months are skipped unless missing prices can be filled from the file or the optional fallback fields. Explicit CSV prices take precedence over fallbacks. Existing prices are preserved and conflicting explicit prices are rejected. A previously merged open prefix cannot be added twice. The import checks dates and values again on confirmation.
 
 CSV carries no source identity. Check the site before confirming. Monthly totals cannot recreate missing intra-day exchange flows. The private JSON mapping provided by the legacy exporter is for manual source selection only.

@@ -58,12 +58,15 @@
         "title": "Import history",
         "data": {
           "file": "HelioLedger CSV v1 / v2",
-          "closed_only": "Closed months only"
-        }
+          "closed_only": "Closed months only",
+          "purchase_price": "Missing purchase price",
+          "export_price": "Missing export price"
+        },
+        "description": "Optional prices fill gaps only. Upload the same CSV to complete closed months without counting energy twice. Zero means free."
       },
       "confirm": {
         "title": "Confirm import",
-        "description": "Site {name}. Months to import without notifications — {months}",
+        "description": "Site {name}. Affected months — {months}. Existing months receiving prices only — {filled}. Fallback EUR/kWh — purchase {purchase}, sale {sale}. No notifications.",
         "data": {
           "confirm": "Confirm"
         }

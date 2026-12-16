@@ -214,12 +214,16 @@ class Ledger:
             write_file, path, encode(months, now, self.state["prices"])
         )
 
-    async def apply(self, text, closed_only):
+    async def apply(self, text, closed_only, defaults=None, expected=None):
         async with self.lock:
             if not self.active:
                 raise HomeAssistantError("Reloaded")
             now = dt_util.now()
-            updated, changes = plan(self.state, text, now, closed_only)
+            updated, changes = plan(self.state, text, now, closed_only, defaults)
+            if expected is not None and expected != {
+                k: updated.get("prices", {}).get(k, {}) for k in changes
+            }:
+                raise ValueError("Import preview changed")
             if changes:
                 self.state = updated
                 self.publish(now)
