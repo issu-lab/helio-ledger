@@ -4,9 +4,19 @@ Local Home Assistant integration for solar energy accounting. Track electricity 
 
 [Monthly email](examples/email.html) · [Annual email](examples/email-annual.html) · [Standard notification](examples/notification.txt) · [CSV format](CSV.md)
 
+## Install with Home Assistant Marketplace
+
+<!-- ha-marketplace:exclude-start -->
+[Open HelioLedger in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=issu-lab&repository=helio-ledger&category=integration)
+
+<!-- ha-marketplace:exclude-end -->
+On Home Assistant 2026.12 or newer, open **Settings → Marketplace → Add from link**. Connect GitHub if prompted. Enter `https://github.com/issu-lab/helio-ledger`, choose **Integration** if asked and install. Restart Home Assistant and add **HelioLedger** under **Settings → Devices & services**.
+
+This is an early build. Back up your configuration before installation. If you are carrying over the open month, take the snapshot before adding the new instance.
+
 ## Setup
 
-This is a local development build for Home Assistant 2026.12. Copy the complete `custom_components/helio_ledger` folder into your Home Assistant configuration directory under `custom_components`, restart and add **HelioLedger** under **Settings → Devices & services**. Enable Sun and file uploads for CSV import. Use a distinct site name. Use **Reconfigure** to change sources and recipients. **Configure** opens history import.
+Enable Sun and file uploads for CSV import. Use a distinct site name. Use **Reconfigure** to change sources and recipients. **Configure** opens history import.
 
 1. Select one or more non-overlapping whole-house load power sensors and solar power sensors in W, kW or MW. The sum of the floor loads works too. Never include a main meter together with its sub-meters.
 2. Optionally select lifetime consumption and production counters in Wh, kWh or MWh. Each group replaces power integration for that metric. Use all corresponding circuits. Avoid daily, monthly and yearly totals. No dependency on an inverter brand or another custom component.
@@ -71,4 +81,8 @@ python tests/smoke.py
 python tests/preview.py
 ```
 
-Live acceptance, public distribution, final license selection and approved branding are pending.
+Field verification with real meters and email clients is pending.
+
+## License
+
+No open-source license has been selected yet.
