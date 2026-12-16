@@ -1,6 +1,5 @@
 [TEST] HelioLedger · Casa demo · 11/2026
 
-[TEST] ☀️ Casa demo · 11/2026
 Risparmio da autoconsumo · 81,60 €
 Consumo in bolletta · 890,00 kWh — 213,60 €
 Autoconsumo · 340,00 kWh — 81,60 €
@@ -9,9 +8,4 @@ Immissione in rete · 230,00 kWh — 23,00 €
 Risparmio + ricavo · 104,60 €
 Costo netto stimato 190,60 €
 Produzione FV 11/2026 · 570,00 kWh
-Acquisto 0,24 €/kWh · Vendita 0,10 €/kWh
-↔️ Consumo sul mese precedente +174,6%
 Consumi precedenti (kWh) · Ago 610,00 · Set 450,00 · Ott 448,00
-📈 Progressivo 2026 · Casa 5908,00 · FV 5792,00 kWh
-Copertura minima 99,80%
-⚠️ Scambi stimati inclusi

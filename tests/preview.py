@@ -53,5 +53,5 @@ for k, suffix in [("2026-11", ""), ("2026-12", "-annual")]:
     )
     (out / f"email{suffix}.html").write_text(report["html"] + "\n")
     (out / f"notification{suffix}.txt").write_text(
-        report["title"] + "\n\n" + report["message"] + "\n"
+        report["title"] + "\n\n" + report["brief"] + "\n"
     )

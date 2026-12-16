@@ -110,7 +110,21 @@ async def run(temp):
 
         csv = encode({older: row(older)}, now)
         options = hass.config_entries.options
-        f = await options.async_init(entry.entry_id)
+
+        async def menu(step):
+            flow = await options.async_init(entry.entry_id)
+            assert flow["type"] == "menu"
+            assert set(flow["menu_options"]) == {
+                "sensors",
+                "grid",
+                "notifications",
+                "history",
+            }
+            return await options.async_configure(
+                flow["flow_id"], {"next_step_id": step}
+            )
+
+        f = await menu("history")
         from homeassistant.components.file_upload import FileUploadData
 
         file_id = "a" * 32
@@ -125,7 +139,7 @@ async def run(temp):
         assert f["step_id"] == "confirm", f
         f = await options.async_configure(f["flow_id"], {"confirm": True})
         assert len(calls) == 2 and older in data.state["closed"]
-        f = await options.async_init(entry.entry_id)
+        f = await menu("history")
         upload.files[file_id] = "backfill.csv"
         await hass.async_add_executor_job(upload.file_dir(file_id).mkdir)
         await hass.async_add_executor_job(upload.file_path(file_id).write_text, csv)
@@ -167,7 +181,7 @@ async def run(temp):
             "text/plain",
             "text/html",
         ]
-        assert msg.get_body(("plain",)).get_content().strip() == calls[-2][1]["message"]
+        assert msg.get_body(("plain",)).get_content().strip() == calls[-1][1]["message"]
         assert msg.get_body(("html",)).get_content().strip() == calls[-1][1]["html"]
         print("PASS HA upload and SMTP multipart/alternative without network delivery")
         assert not hass.states.is_state(resend, "unavailable")
@@ -271,6 +285,59 @@ async def run(temp):
         assert abs(reading("production_this_month") - before - 3.5) < 0.001
         await hass.config_entries.async_reload(entry.entry_id)
         assert abs(reading("production_this_month") - before - 3.5) < 0.001
+
+        async def edit(step, **values):
+            form = await menu(step)
+            assert form["step_id"] == step
+            result = await options.async_configure(form["flow_id"], values)
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
+
+        hass.states.async_set("sensor.line", 350, {"unit_of_measurement": "W"})
+        form = await menu("grid")
+        for payload, reason in [
+            ({"grid_power": "sensor.a"}, "sources"),
+            ({"grid_power": "sensor.line", "grid_import_energy": "sensor.up"}, "grid"),
+            ({"grid_power": "sensor.up"}, "sources"),
+        ]:
+            invalid = await options.async_configure(form["flow_id"], payload)
+            assert invalid["errors"]["base"] == reason, invalid
+            assert "grid_power" not in entry.data
+        await options.async_configure(
+            form["flow_id"],
+            {"grid_power": "sensor.line", "grid_export_positive": False},
+        )
+        await hass.async_block_till_done()
+        assert reading("grid_power") == 350
+        await edit("grid", grid_power="sensor.line", grid_export_positive=True)
+        assert reading("grid_power") == -350
+        assert entry.data["notification_target"] == "notify.phone"
+        await edit(
+            "sensors", consumption_power=["sensor.a"], production_power=["sensor.pv"]
+        )
+        assert reading("consumption_power") == 100 and reading("grid_power") == -350
+        assert "consumption_energy" not in entry.data
+        assert prev in entry.runtime_data.state["closed"]
+        hass.services.async_register("notify", "mobile_app_test", collect)
+        await edit(
+            "notifications",
+            notification_target="action:notify.mobile_app_test",
+            report_hour=14,
+            send_test=True,
+        )
+        assert calls[-1][0] == "notify" and set(calls[-1][1]) == {"title", "message"}
+        assert entry.data["report_hour"] == 14 and "send_test" not in entry.data
+        hass.states.async_set(targets[0], "unknown")
+        await edit("notifications", email_targets=targets, send_test=True)
+        assert "notification_target" not in entry.data and calls[-1][0] == "smtp"
+        assert len(calls[-2][1]["message"]) < len(calls[-1][1]["message"])
+        await edit("notifications", email_targets=[])
+        assert not entry.data["email_targets"]
+        await edit("grid", grid_export_positive=False)
+        assert "grid_power" not in entry.data
+        print(
+            "PASS manual sensors, grid polarity, notify action, email only and disabled delivery"
+        )
         print("PASS independent counters, sleeping inverter, reload and reconciliation")
         await hass.config_entries.async_unload(entry.entry_id)
         print(

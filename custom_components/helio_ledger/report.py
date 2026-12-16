@@ -298,6 +298,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
         f"{labels[1]} {month}/{year} · {number(current, 'production')} kWh"
     )
     lines[2:2] = summary_lines
+    push = "\n".join(summary_lines)
     if any(len(prices.get(j, {})) < 2 for j in economic):
         warnings.append(
             tr(
@@ -383,6 +384,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
             )
         return dict(
             title=title,
+            brief=push + ("\n" + previous_text if previous_text else ""),
             message="\n".join([f"{marker}☀️ {name} · {month}/{year}", *brief]).replace(
                 " (*)", ""
             ),
@@ -467,7 +469,7 @@ def render(name, k, months, now, language, test=False, prices=None, compact=Fals
     {finance}
     <div style="color:#914931">{"<br>".join(warnings)}</div></div>
     {FOOTER}</div></body></html>"""
-    return dict(title=title, message="\n".join(lines), html=html)
+    return dict(title=title, brief=push, message="\n".join(lines), html=html)
 
 
 def demo(name, now, language, rates=None):

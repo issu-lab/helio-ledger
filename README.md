@@ -16,12 +16,14 @@ This is an early build. Back up your configuration before installation. If you a
 
 ## Setup
 
-Enable Sun and file uploads for CSV import. Use a distinct site name. Use **Reconfigure** to change sources and recipients. **Configure** opens history import.
+Enable Sun and file uploads for CSV import. Use a distinct site name. Open **Configure** to edit consumption and solar sensors, the grid meter, notifications or CSV history independently. **Reconfigure** still opens the full form, including the site name.
 
 1. Select one or more non-overlapping whole-house load power sensors and solar power sensors in W, kW or MW. The sum of the floor loads works too. Never include a main meter together with its sub-meters.
 2. Optionally select lifetime consumption and production counters in Wh, kWh or MWh. Each group replaces power integration for that metric. Use all corresponding circuits. Avoid daily, monthly and yearly totals. No dependency on an inverter brand or another custom component.
 3. Optionally select a signed grid power meter. Import is positive by default. Change the sign setting for export-positive meters. Import and export counters must be provided as a pair alongside measured grid power.
-4. Choose a standard notify entity, SMTP recipient entities configured by Home Assistant, or both. Leave both blank to monitor silently. The optional test sends a clearly marked fictional report immediately. Test only with intended destinations.
+4. Choose a short text destination (a notify entity or a registered notify action marked ⚡), HTML email via SMTP recipient entities, or both. Leave both blank to monitor silently. The optional test sends a clearly marked fictional report immediately. Test only with intended destinations.
+
+To add a line meter later, open **Configure → Grid and bidirectional meter**. Choose the signed power sensor and check its sign while importing. Keep it separate from whole-house load. Measured flows replace estimates going forward. Previously recorded samples and closed months are retained. Clear the grid fields to resume estimation.
 
 The model assumes solar is the only local generation and export source. Batteries and vehicle-to-grid operation require different accounting and are outside this version.
 
@@ -58,8 +60,8 @@ Energy attributes include coverage and contributions by origin. Ratios and compa
 
 The first minute check after 09:00 local time on day one closes the previous month by default. Choose another hour from 0 to 23. After downtime the next check closes overdue recorded months. Entirely missing months stay blank in the year-to-date table. No data is invented for downtime.
 
-- Standard delivery calls `notify.send_message` with compact text.
-- Email calls `smtp.send_message` with the same text and responsive HTML. SMTP recipients share one call. An unavailable recipient can prevent the group email. No SMTP credentials are stored here.
+- Standard delivery sends compact text through `notify.send_message` for entities or directly through a selected action such as `notify.mobile_app_phone`.
+- Email calls `smtp.send_message` with a detailed plain text alternative and responsive HTML. SMTP recipients share one call. An unavailable recipient can prevent the group email. No SMTP credentials are stored here.
 - From January to November the short email highlights estimated net cost, solar benefit and the five aggregate flows. A compact consumption chart covers January through the selected month, followed by the recorded total and average over available months. The standard message lists up to three prior months. When exchange data is incomplete, check the coverage beside the cost figures before using them as monthly estimates. Unavailable amounts appear as dashes.
 - December closes on January 1 with a single combined December and annual email. Both channels repeat the four-row summary for the previous year using each month’s own rates. The email adds coverage, changes versus last month and the same month last year, monthly bars, energy and financial tables, totals and averages over available months including partial values. Asterisks mark incomplete or unknown coverage.
 - Failure on one channel leaves a persistent Home Assistant notification and does not suppress the other channel. A successful service call cannot guarantee inbox delivery. Closure is saved before dispatch. Interrupted or failed sends require manual resend to avoid automatic duplicates.
@@ -73,7 +75,7 @@ To migrate in parallel, take the old snapshot **before adding** the new instance
 
 ## Fill missing historical prices
 
-In **Configure**, upload a HelioLedger CSV and optionally enter a fallback purchase price, export price or both. Leave fields blank to keep missing values unknown. Zero is a valid price. The preview identifies existing months receiving prices only. Review the site, months and fallback values before confirming.
+In **Configure → Import CSV history**, upload a HelioLedger CSV and optionally enter a fallback purchase price, export price or both. Leave fields blank to keep missing values unknown. Zero is a valid price. The preview identifies existing months receiving prices only. Review the site, months and fallback values before confirming.
 
 To complete an earlier import, reuse its original file with **Closed months only** enabled. Identical closed energy records can receive missing rates without adding any energy. Existing prices take precedence over fallback values. An explicit conflict with a stored price or a difference in closed energy records blocks the batch. Confirmation regenerates affected CSV and HTML files without dispatching messages. Use **Resend latest closed report** for a fresh copy.
 

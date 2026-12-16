@@ -25,7 +25,49 @@ def entity(multiple=False, domain="sensor", **kwargs):
     )
 
 
-def fields():
+GROUPS = {
+    "sensors": (
+        "consumption_power",
+        "production_power",
+        "consumption_energy",
+        "production_energy",
+    ),
+    "grid": (
+        "grid_power",
+        "grid_export_positive",
+        "grid_import_energy",
+        "grid_export_energy",
+    ),
+    "notifications": (
+        "notification_target",
+        "email_targets",
+        "report_hour",
+        "send_test",
+    ),
+}
+
+
+def notify_selector(hass, current):
+    ids = set(hass.states.async_entity_ids("notify"))
+    ids.update(
+        e.entity_id
+        for e in er.async_get(hass).entities.values()
+        if e.domain == "notify" and not e.disabled
+    )
+    options = [{"label": eid, "value": eid} for eid in sorted(ids)]
+    for service in sorted(hass.services.async_services_for_domain("notify")):
+        if service != "send_message":
+            options.append(
+                {"label": f"notify.{service} ⚡", "value": "action:notify." + service}
+            )
+    if current and all(o["value"] != current for o in options):
+        options.append({"label": current, "value": current})
+    return s.SelectSelector(
+        s.SelectSelectorConfig(options=options, mode=s.SelectSelectorMode.DROPDOWN)
+    )
+
+
+def fields(hass, current=None):
     return vol.Schema(
         {
             vol.Required("name"): str,
@@ -37,7 +79,7 @@ def fields():
             vol.Required("grid_export_positive", default=False): bool,
             vol.Optional("grid_import_energy"): entity(),
             vol.Optional("grid_export_energy"): entity(),
-            vol.Optional("notification_target"): entity(domain="notify"),
+            vol.Optional("notification_target"): notify_selector(hass, current),
             vol.Optional("email_targets", default=[]): entity(
                 True, "notify", integration="smtp"
             ),
@@ -51,7 +93,7 @@ def fields():
     )
 
 
-def validate(hass, data):
+def validate(hass, data, group=None):
     if (
         not slugify(data["name"])
         or any(ord(x) < 32 for x in data["name"])
@@ -69,15 +111,22 @@ def validate(hass, data):
         if not k.endswith(("_power", "_energy", "_target", "_targets")):
             continue
         for eid in v if isinstance(v, list) else [v]:
-            item = er.async_get(hass).async_get(eid)
-            state = hass.states.get(eid)
-            if (
-                eid in seen
-                or (not item and not state)
-                or (item and item.platform == DOMAIN)
-            ):
+            if eid in seen:
                 return "sources"
             seen.add(eid)
+            if group and k not in GROUPS[group]:
+                continue
+            if k == "notification_target" and eid.startswith("action:notify."):
+                service = eid.removeprefix("action:notify.")
+                if service == "send_message" or not hass.services.has_service(
+                    "notify", service
+                ):
+                    return "targets"
+                continue
+            item = er.async_get(hass).async_get(eid)
+            state = hass.states.get(eid)
+            if (not item and not state) or (item and item.platform == DOMAIN):
+                return "sources"
             if k.endswith(("_target", "_targets")):
                 if not eid.startswith("notify.") or (
                     k == "email_targets" and (not item or item.platform != "smtp")
@@ -103,7 +152,7 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return ImportFlow()
+        return OptionsFlow()
 
     async def async_step_user(self, user_input=None):
         return await self.form("user", user_input)
@@ -142,7 +191,9 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         defaults["send_test"] = False
         return self.async_show_form(
             step_id=step,
-            data_schema=self.add_suggested_values_to_schema(fields(), defaults),
+            data_schema=self.add_suggested_values_to_schema(
+                fields(self.hass, defaults.get("notification_target")), defaults
+            ),
             errors=errors,
         )
 
@@ -154,8 +205,62 @@ def read_upload(hass, file_id):
         return Path(path).read_text(encoding="utf-8-sig")
 
 
-class ImportFlow(config_entries.OptionsFlow):
+class OptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=[*GROUPS, "history"])
+
+    async def async_step_sensors(self, user_input=None):
+        return await self.edit("sensors", user_input)
+
+    async def async_step_grid(self, user_input=None):
+        return await self.edit("grid", user_input)
+
+    async def async_step_notifications(self, user_input=None):
+        return await self.edit("notifications", user_input)
+
+    async def edit(self, group, user_input):
+        entry = self.config_entry
+        keys = GROUPS[group]
+        errors = {}
+        if user_input is not None:
+            values = {k: v for k, v in entry.data.items() if k not in keys}
+            values.update({k: v for k, v in user_input.items() if k in keys})
+            values.setdefault("send_test", False)
+            err = validate(self.hass, values, group)
+            if not err and values["send_test"]:
+                report = demo(
+                    entry.title,
+                    dt_util.now(),
+                    self.hass.config.language,
+                    entry.runtime_data.state["rates"],
+                )
+                if await deliver(self.hass, values, report, entry.entry_id):
+                    err = "test"
+            if not err:
+                values.pop("send_test")
+                values["report_hour"] = int(values["report_hour"])
+                if self.hass.config_entries.async_update_entry(entry, data=values):
+                    await self.hass.config_entries.async_reload(entry.entry_id)
+                return self.async_create_entry(title="", data=dict(entry.options))
+            errors["base"] = err
+        defaults = dict(entry.data if user_input is None else user_input)
+        defaults["send_test"] = False
+        schema = vol.Schema(
+            {
+                k: v
+                for k, v in fields(
+                    self.hass, defaults.get("notification_target")
+                ).schema.items()
+                if str(k) in keys
+            }
+        )
+        return self.async_show_form(
+            step_id=group,
+            data_schema=self.add_suggested_values_to_schema(schema, defaults),
+            errors=errors,
+        )
+
+    async def async_step_history(self, user_input=None):
         errors = {}
         if user_input:
             try:
@@ -185,7 +290,7 @@ class ImportFlow(config_entries.OptionsFlow):
                     return self.async_abort(reason="unchanged")
                 return await self.async_step_confirm()
         return self.async_show_form(
-            step_id="init",
+            step_id="history",
             data_schema=vol.Schema(
                 {
                     vol.Required("file"): s.FileSelector(

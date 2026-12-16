@@ -9,16 +9,20 @@
           "production_power": "Potenze fotovoltaico",
           "consumption_energy": "Contatori cumulativi consumi",
           "production_energy": "Contatori cumulativi FV",
-          "grid_power": "Potenza di rete",
+          "grid_power": "Potenza bidirezionale di rete (W/kW/MW)",
           "grid_export_positive": "Immissione positiva",
           "grid_import_energy": "Contatore prelievo",
           "grid_export_energy": "Contatore immissione",
-          "notification_target": "Notifica standard",
-          "email_targets": "Destinatari email SMTP",
+          "notification_target": "Notifica breve · entità o azione notify",
+          "email_targets": "Email HTML · destinatari SMTP",
           "report_hour": "Ora locale di invio (0–23)",
           "send_test": "Invia ora una prova a tutti i canali selezionati"
         },
-        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione."
+        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione.",
+        "data_description": {
+          "grid_export_positive": "Disattiva se il prelievo è positivo. Attiva se è positiva l’immissione.",
+          "notification_target": "⚡ indica un’azione, ad esempio notify.mobile_app_telefono."
+        }
       },
       "reconfigure": {
         "title": "HelioLedger",
@@ -28,23 +32,27 @@
           "production_power": "Potenze fotovoltaico",
           "consumption_energy": "Contatori cumulativi consumi",
           "production_energy": "Contatori cumulativi FV",
-          "grid_power": "Potenza di rete",
+          "grid_power": "Potenza bidirezionale di rete (W/kW/MW)",
           "grid_export_positive": "Immissione positiva",
           "grid_import_energy": "Contatore prelievo",
           "grid_export_energy": "Contatore immissione",
-          "notification_target": "Notifica standard",
-          "email_targets": "Destinatari email SMTP",
+          "notification_target": "Notifica breve · entità o azione notify",
+          "email_targets": "Email HTML · destinatari SMTP",
           "report_hour": "Ora locale di invio (0–23)",
           "send_test": "Invia ora una prova a tutti i canali selezionati"
         },
-        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione."
+        "description": "Seleziona sorgenti distinte e non sovrapposte. I contatori opzionali sostituiscono il calcolo da potenza. Lascia vuoti entrambi i canali per la sola osservazione.",
+        "data_description": {
+          "grid_export_positive": "Disattiva se il prelievo è positivo. Attiva se è positiva l’immissione.",
+          "notification_target": "⚡ indica un’azione, ad esempio notify.mobile_app_telefono."
+        }
       }
     },
     "error": {
       "name": "Verifica il nome.",
       "duplicate": "Nome già in uso.",
       "sources": "Verifica sorgenti, unità e duplicati.",
-      "grid": "Seleziona potenza e i due contatori di rete insieme.",
+      "grid": "Per usare i contatori di rete servono entrambi e la potenza bidirezionale.",
       "targets": "Verifica i destinatari.",
       "test": "Prova fallita su almeno un canale."
     },
@@ -54,7 +62,14 @@
   },
   "options": {
     "step": {
-      "init": {
+      "confirm": {
+        "title": "Conferma importazione",
+        "description": "Impianto {name}. Mesi interessati — {months}. Mesi già presenti con sole tariffe da completare — {filled}. Prezzi mancanti in €/kWh — acquisto {purchase}, vendita {sale}. Nessuna notifica.",
+        "data": {
+          "confirm": "Conferma"
+        }
+      },
+      "history": {
         "title": "Importa storico",
         "data": {
           "file": "HelioLedger CSV v1 / v2",
@@ -64,16 +79,58 @@
         },
         "description": "Tariffe facoltative per i prezzi assenti. Puoi ricaricare lo stesso CSV per completare i mesi chiusi senza sommare di nuovo i kWh. Zero indica un prezzo nullo."
       },
-      "confirm": {
-        "title": "Conferma importazione",
-        "description": "Impianto {name}. Mesi interessati — {months}. Mesi già presenti con sole tariffe da completare — {filled}. Prezzi mancanti in €/kWh — acquisto {purchase}, vendita {sale}. Nessuna notifica.",
+      "init": {
+        "title": "HelioLedger",
+        "menu_options": {
+          "sensors": "Sensori di consumo e fotovoltaico",
+          "grid": "Rete e sensore bidirezionale",
+          "notifications": "Notifiche e orario di invio",
+          "history": "Importa storico CSV"
+        }
+      },
+      "sensors": {
+        "title": "Sensori di consumo e fotovoltaico",
+        "description": "Scegli le potenze di casa e FV senza sovrapposizioni. I contatori cumulativi opzionali sostituiscono il calcolo da potenza. Lo storico resta invariato.",
         "data": {
-          "confirm": "Conferma"
+          "consumption_power": "Potenze consumi (W/kW)",
+          "production_power": "Potenze fotovoltaico",
+          "consumption_energy": "Contatori cumulativi consumi",
+          "production_energy": "Contatori cumulativi FV"
+        }
+      },
+      "grid": {
+        "title": "Rete e sensore bidirezionale",
+        "description": "Seleziona la potenza con segno misurata sulla linea. I due contatori cumulativi sono facoltativi e vanno inseriti insieme. Lascia vuoti tutti i sensori di rete per stimare gli scambi da consumo e FV.",
+        "data": {
+          "grid_power": "Potenza bidirezionale di rete (W/kW/MW)",
+          "grid_export_positive": "Immissione positiva",
+          "grid_import_energy": "Contatore prelievo",
+          "grid_export_energy": "Contatore immissione"
+        },
+        "data_description": {
+          "grid_export_positive": "Disattiva se il prelievo è positivo. Attiva se è positiva l’immissione."
+        }
+      },
+      "notifications": {
+        "title": "Notifiche e orario di invio",
+        "description": "Scegli la notifica breve, l’email HTML o entrambe. Lascia vuoti entrambi i campi per disattivare gli invii. La prova usa dati di esempio.",
+        "data": {
+          "notification_target": "Notifica breve · entità o azione notify",
+          "email_targets": "Email HTML · destinatari SMTP",
+          "report_hour": "Ora locale di invio (0–23)",
+          "send_test": "Invia ora una prova a tutti i canali selezionati"
+        },
+        "data_description": {
+          "notification_target": "⚡ indica un’azione, ad esempio notify.mobile_app_telefono."
         }
       }
     },
     "error": {
-      "invalid": "CSV non valido o periodi sovrapposti. Prova con soli mesi chiusi."
+      "invalid": "CSV non valido o periodi sovrapposti. Prova con soli mesi chiusi.",
+      "grid": "Per usare i contatori di rete servono entrambi e la potenza bidirezionale.",
+      "targets": "Verifica i destinatari.",
+      "sources": "Verifica sorgenti, unità e duplicati.",
+      "test": "Prova fallita su almeno un canale."
     },
     "abort": {
       "cancelled": "Annullato",

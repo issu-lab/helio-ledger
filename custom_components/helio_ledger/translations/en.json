@@ -9,16 +9,20 @@
           "production_power": "Solar power sources",
           "consumption_energy": "Cumulative consumption meters",
           "production_energy": "Cumulative solar meters",
-          "grid_power": "Signed grid power",
+          "grid_power": "Bidirectional grid power (W/kW/MW)",
           "grid_export_positive": "Positive means export",
           "grid_import_energy": "Cumulative grid import",
           "grid_export_energy": "Cumulative grid export",
-          "notification_target": "Standard notification",
-          "email_targets": "SMTP recipients",
+          "notification_target": "Short notification · notify entity or action",
+          "email_targets": "HTML email · SMTP recipients",
           "report_hour": "Local report hour (0–23)",
           "send_test": "Send a test now to all selected channels"
         },
-        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only."
+        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only.",
+        "data_description": {
+          "grid_export_positive": "Leave off for positive imports. Turn on for positive exports.",
+          "notification_target": "⚡ marks an action, for example notify.mobile_app_phone."
+        }
       },
       "reconfigure": {
         "title": "HelioLedger",
@@ -28,23 +32,27 @@
           "production_power": "Solar power sources",
           "consumption_energy": "Cumulative consumption meters",
           "production_energy": "Cumulative solar meters",
-          "grid_power": "Signed grid power",
+          "grid_power": "Bidirectional grid power (W/kW/MW)",
           "grid_export_positive": "Positive means export",
           "grid_import_energy": "Cumulative grid import",
           "grid_export_energy": "Cumulative grid export",
-          "notification_target": "Standard notification",
-          "email_targets": "SMTP recipients",
+          "notification_target": "Short notification · notify entity or action",
+          "email_targets": "HTML email · SMTP recipients",
           "report_hour": "Local report hour (0–23)",
           "send_test": "Send a test now to all selected channels"
         },
-        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only."
+        "description": "Select independent sources without overlap. Optional counters replace power integration. Leave both channels blank for observation only.",
+        "data_description": {
+          "grid_export_positive": "Leave off for positive imports. Turn on for positive exports.",
+          "notification_target": "⚡ marks an action, for example notify.mobile_app_phone."
+        }
       }
     },
     "error": {
       "name": "Check the name.",
       "duplicate": "Name in use.",
       "sources": "Check sources, units and duplicates.",
-      "grid": "Both counters require grid power.",
+      "grid": "Grid counters require both import and export counters and signed power.",
       "targets": "Check recipients.",
       "test": "At least one test failed."
     },
@@ -54,7 +62,14 @@
   },
   "options": {
     "step": {
-      "init": {
+      "confirm": {
+        "title": "Confirm import",
+        "description": "Site {name}. Affected months — {months}. Existing months receiving prices only — {filled}. Fallback EUR/kWh — purchase {purchase}, sale {sale}. No notifications.",
+        "data": {
+          "confirm": "Confirm"
+        }
+      },
+      "history": {
         "title": "Import history",
         "data": {
           "file": "HelioLedger CSV v1 / v2",
@@ -64,16 +79,58 @@
         },
         "description": "Optional prices fill gaps only. Upload the same CSV to complete closed months without counting energy twice. Zero means free."
       },
-      "confirm": {
-        "title": "Confirm import",
-        "description": "Site {name}. Affected months — {months}. Existing months receiving prices only — {filled}. Fallback EUR/kWh — purchase {purchase}, sale {sale}. No notifications.",
+      "init": {
+        "title": "HelioLedger",
+        "menu_options": {
+          "sensors": "Consumption and solar sensors",
+          "grid": "Grid and bidirectional meter",
+          "notifications": "Notifications and delivery time",
+          "history": "Import CSV history"
+        }
+      },
+      "sensors": {
+        "title": "Consumption and solar sensors",
+        "description": "Select non-overlapping home and solar power sources. Optional lifetime meters replace power integration. Existing history is preserved.",
         "data": {
-          "confirm": "Confirm"
+          "consumption_power": "Consumption power sources (W/kW)",
+          "production_power": "Solar power sources",
+          "consumption_energy": "Cumulative consumption meters",
+          "production_energy": "Cumulative solar meters"
+        }
+      },
+      "grid": {
+        "title": "Grid and bidirectional meter",
+        "description": "Select signed power measured at the grid connection. The optional lifetime import and export counters must be added together. Clear all grid sensors to estimate flows from consumption and solar.",
+        "data": {
+          "grid_power": "Bidirectional grid power (W/kW/MW)",
+          "grid_export_positive": "Positive means export",
+          "grid_import_energy": "Cumulative grid import",
+          "grid_export_energy": "Cumulative grid export"
+        },
+        "data_description": {
+          "grid_export_positive": "Leave off for positive imports. Turn on for positive exports."
+        }
+      },
+      "notifications": {
+        "title": "Notifications and delivery time",
+        "description": "Choose short text, HTML email or both. Clear both destinations to disable delivery. The optional test uses example data.",
+        "data": {
+          "notification_target": "Short notification · notify entity or action",
+          "email_targets": "HTML email · SMTP recipients",
+          "report_hour": "Local report hour (0–23)",
+          "send_test": "Send a test now to all selected channels"
+        },
+        "data_description": {
+          "notification_target": "⚡ marks an action, for example notify.mobile_app_phone."
         }
       }
     },
     "error": {
-      "invalid": "Invalid CSV or overlapping months. Try closed months only."
+      "invalid": "Invalid CSV or overlapping months. Try closed months only.",
+      "grid": "Grid counters require both import and export counters and signed power.",
+      "targets": "Check recipients.",
+      "sources": "Check sources, units and duplicates.",
+      "test": "At least one test failed."
     },
     "abort": {
       "cancelled": "Cancelled",
