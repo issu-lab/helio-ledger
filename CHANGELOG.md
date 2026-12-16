@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.4 (unreleased)
+## 0.2.4 — 2026-12-16
 
 - Edit home and solar sensors, the bidirectional meter and delivery settings independently from **Configure**. CSV import stays available in the same menu.
 - Choose a short text notification via a notify entity or an action such as `notify.mobile_app_phone`, HTML email via SMTP, both channels or neither.
